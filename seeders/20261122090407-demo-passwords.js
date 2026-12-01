@@ -2,24 +2,22 @@
 
 const bcrypt = require('bcryptjs');
 
-const DEMO_PASSWORD = 'DemoPass123!'; // Replace with your chosen demo password
+// Write this same password in your README under "Demo accounts".
+// Rules: 8 to 72 characters, at least one letter and one number.
+const DEMO_PASSWORD = 'ChangeMe123';
 
-/** @type {import('sequelize-cli').Seed} */
 module.exports = {
   async up(queryInterface) {
     const hash = await bcrypt.hash(DEMO_PASSWORD, 10);
+
     await queryInterface.bulkUpdate(
       'users',
-      { password_hash: hash },
-      { password_hash: null }
+      { password_hash: hash },   // what to set
+      { password_hash: null }    // only for rows where it is still empty
     );
   },
 
-  async down(queryInterface, Sequelize) {
-    await queryInterface.bulkUpdate(
-      'users',
-      { password_hash: null },
-      { password_hash: { [Sequelize.Op.ne]: null } }
-    );
+  async down(queryInterface) {
+    await queryInterface.bulkUpdate('users', { password_hash: null }, {});
   },
 };
