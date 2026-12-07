@@ -1,39 +1,23 @@
-'use strict';
+// TEMPORARY - Week 11 only.
+// Login is built in Week 12. Until then the caller says who they are in a header:
+//     X-Demo-User: 2099-0001
+// Anyone can type any ID, so this is NOT security. It only lets us build and
+// test endpoints before login exists. Week 12 replaces the inside of this file
+// with a real token check. Controllers and services read req.user and stay the same.
+const env = require('../config/env');
+const userRepository = require('../repositories/user.repository');
 
-const jwt = require('jsonwebtoken');
-const { User } = require('../models');
+if (env.nodeEnv === 'production') {
+  throw new Error('current-user.js is the Week 11 stand-in. Replace it before production.');
+}
 
 async function currentUser(req, res, next) {
-  req.user = null;
+  const schoolId = req.get('X-Demo-User');
+  const user = schoolId ? await userRepository.findBySchoolId(schoolId) : null;
 
-  const authHeader = req.headers.authorization || '';
-  if (!authHeader.startsWith('Bearer ')) {
-    return next();
-  }
-
-  const token = authHeader.slice(7).trim();
-  if (!token) {
-    return next();
-  }
-
-  try {
-    const secret = process.env.JWT_SECRET || 'dev-secret';
-    const payload = jwt.verify(token, secret);
-    const userId = payload.id || payload.sub || payload.userId;
-
-    if (userId) {
-      const user = await User.findByPk(userId, {
-        attributes: { exclude: ['password_hash'] },
-      });
-      if (user) {
-        req.user = user;
-      }
-    }
-  } catch (_err) {
-    req.user = null;
-  }
-
-  return next();
+  // Only what the rest of the code needs. Never the whole account.
+  req.user = user ? { user_id: user.user_id, school_id: user.school_id, role: user.role } : null;
+  next();
 }
 
 module.exports = currentUser;

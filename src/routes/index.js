@@ -1,27 +1,18 @@
-'use strict';
-
-const express = require('express');
+// The single place that maps URLs to route files.
+const { Router } = require('express');
 const currentUser = require('../middlewares/current-user');
-const hubKey = require('../middlewares/hub-key');
-const resultsService = require('../services/results.service');
-const authRoutes = require('./auth.routes');
-const healthRoutes = require('./health.routes');
 
-const router = express.Router();
+const router = Router();
 
+// Hub Contract endpoints: open to everyone, so they come before currentUser.
+router.use('/health', require('./health.routes'));
+router.use('/game-info', require('./game-info.routes'));
+
+// From here on, req.user says who is calling (or null).
 router.use(currentUser);
 
-router.use('/health', healthRoutes);
-router.use('/auth', authRoutes);
-
-router.get('/results', hubKey, async (req, res, next) => {
-  try {
-    const data = await resultsService.getResults(); // match your service's actual method name
-    const results = Array.isArray(data) ? data : (data.results || data.data || []);
-    return res.status(200).json({ results });
-  } catch (err) {
-    return next(err);
-  }
-});
+// Mount your modules here, one line each. For example:
+// router.use('/question-sets', require('./question-set.routes'));
+// router.use('/sessions', require('./session.routes'));
 
 module.exports = router;
