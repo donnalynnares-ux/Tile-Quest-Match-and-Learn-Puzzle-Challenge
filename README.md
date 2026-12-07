@@ -24,3 +24,7 @@ git clone [repository-url]
 cd [folder-name]
 npm install
 cp .env.example .env
+
+## Demo accounts
+
+All seeded accounts share the demo password: `DemoPass123!`

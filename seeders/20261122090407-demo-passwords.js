@@ -2,21 +2,22 @@
 
 const bcrypt = require('bcryptjs');
 
+/** @type {import('sequelize-cli').Migration} */
 module.exports = {
-  async up(queryInterface, _Sequelize) {
-    const hash = await bcrypt.hash('DemoPass123', 10);
+  async up(queryInterface, Sequelize) {
+    const passwordHash = await bcrypt.hash('Password123', 10);
     await queryInterface.bulkUpdate(
-      'users',
-      { password_hash: hash },
-      { password_hash: null }
+      'players',
+      { password_hash: passwordHash },
+      {}
     );
   },
 
-  async down(queryInterface, _Sequelize) {
+  async down(queryInterface, Sequelize) {
     await queryInterface.bulkUpdate(
-      'users',
+      'players',
       { password_hash: null },
-      { password_hash: { [require('sequelize').Op.ne]: null } }
+      {}
     );
-  },
+  }
 };
