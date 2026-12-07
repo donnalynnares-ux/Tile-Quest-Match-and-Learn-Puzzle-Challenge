@@ -1,12 +1,13 @@
+// Guards a route.
+//   requireUser()                 any known account
+//   requireUser('HOST', 'ADMIN')  only these roles
 const { unauthorized, forbidden } = require('../errors/app-error');
 
-function requireUser(...allowedRoles) {
-  return (req, res, next) => {
-    if (!req.user) {
-      throw unauthorized('You must be logged in with a valid X-Demo-User header.');
-    }
-    if (allowedRoles.length > 0 && !allowedRoles.includes(req.user.role)) {
-      throw forbidden('You do not have permission to access this resource.');
+function requireUser(...roles) {
+  return function guard(req, res, next) {
+    if (!req.user) throw unauthorized();
+    if (roles.length > 0 && !roles.includes(req.user.role)) {
+      throw forbidden(`Only these roles may do this: ${roles.join(', ')}.`);
     }
     next();
   };
