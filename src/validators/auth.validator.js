@@ -2,73 +2,63 @@
 
 const { body, param } = require('express-validator');
 
-const SCHOOL_ID_REGEX = /^[A-Za-z0-9_-]{3,30}$/;
-const PASSWORD_LETTER_AND_NUMBER = /^(?=.*[A-Za-z])(?=.*\d).+$/;
-const ALLOWED_ROLES = ['PLAYER', 'HOST', 'ADMIN'];
-
 const registerRules = [
   body('school_id')
     .trim()
     .notEmpty()
-    .withMessage('school_id is required')
-    .isString()
-    .withMessage('school_id must be a string')
-    .matches(SCHOOL_ID_REGEX)
-    .withMessage('school_id must be 3-30 letters, numbers, hyphens, or underscores'),
+    .withMessage('School ID is required')
+    .isLength({ min: 2, max: 20 })
+    .withMessage('School ID must be between 2 and 20 characters'),
+
   body('full_name')
     .trim()
     .notEmpty()
-    .withMessage('full_name is required')
-    .isString()
-    .withMessage('full_name must be a string')
-    .isLength({ min: 2, max: 120 })
-    .withMessage('full_name must be between 2 and 120 characters'),
+    .withMessage('Full name is required')
+    .isLength({ min: 2, max: 100 })
+    .withMessage('Full name must be between 2 and 100 characters'),
+
   body('email')
     .trim()
     .notEmpty()
-    .withMessage('email is required')
+    .withMessage('Email is required')
     .isEmail()
-    .withMessage('email must be a valid email address')
+    .withMessage('Must be a valid email address')
     .normalizeEmail(),
+
   body('password')
-    .isString()
-    .withMessage('password must be a string')
-    .isLength({ min: 8, max: 72 })
-    .withMessage('password must be between 8 and 72 characters')
-    .matches(PASSWORD_LETTER_AND_NUMBER)
-    .withMessage('password must contain at least one letter and one number'),
+    .notEmpty()
+    .withMessage('Password is required')
+    .isLength({ min: 8 })
+    .withMessage('Password must be at least 8 characters long')
+    .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/)
+    .withMessage('Password must contain at least one uppercase letter, one lowercase letter, and one number'),
 ];
 
 const loginRules = [
   body('school_id')
     .trim()
     .notEmpty()
-    .withMessage('school_id is required')
-    .isString()
-    .withMessage('school_id must be a string'),
+    .withMessage('School ID is required'),
+
   body('password')
-    .isString()
-    .withMessage('password must be a string')
     .notEmpty()
-    .withMessage('password is required'),
+    .withMessage('Password is required'),
+];
+
+const userIdParamRules = [
+  param('id')
+    .isInt({ min: 1 })
+    .withMessage('User ID must be a positive integer')
+    .toInt(),
 ];
 
 const roleRules = [
   body('role')
     .trim()
     .notEmpty()
-    .withMessage('role is required')
-    .isString()
-    .withMessage('role must be a string')
-    .isIn(ALLOWED_ROLES)
-    .withMessage('role must be PLAYER, HOST, or ADMIN'),
-];
-
-const userIdParamRules = [
-  param('id')
-    .trim()
-    .notEmpty()
-    .withMessage('id is required'),
+    .withMessage('Role is required')
+    .isIn(['PLAYER', 'HOST', 'ADMIN'])
+    .withMessage('Role must be PLAYER, HOST, or ADMIN'),
 ];
 
 module.exports = {

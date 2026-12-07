@@ -26,7 +26,7 @@ function signAuthToken(user) {
 
   return jwt.sign(
     {
-      sub: user.id,
+      sub: user.user_id || user.id,
       school_id: user.school_id,
       role: user.role,
     },
