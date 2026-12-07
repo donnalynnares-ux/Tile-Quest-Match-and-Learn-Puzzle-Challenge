@@ -1,4 +1,4 @@
-﻿const { Router } = require('express');
+const { Router } = require('express');
 const sessionController = require('../controllers/session.controller');
 const playerController = require('../controllers/player.controller');
 const rules = require('../validators/session.validator');
@@ -8,9 +8,23 @@ const requireRole = require('../middlewares/require-role');
 
 const router = Router();
 
-router.post('/', requireUser, requireRole('HOST', 'ADMIN'), rules.createRules, validate, sessionController.create);
+router.post(
+  '/',
+  requireUser,
+  requireRole('HOST', 'ADMIN'),
+  rules.createRules,
+  validate,
+  sessionController.create
+);
 router.get('/:code', rules.codeParam, validate, sessionController.get);
-router.patch('/:code', requireUser, requireRole('HOST', 'ADMIN'), rules.statusRules, validate, sessionController.changeStatus);
+router.patch(
+  '/:code',
+  requireUser,
+  requireRole('HOST', 'ADMIN'),
+  rules.statusRules,
+  validate,
+  sessionController.changeStatus
+);
 
 // Nested routes for players inside a session
 router.post('/:code/players', requireUser, rules.joinRules, validate, playerController.join);

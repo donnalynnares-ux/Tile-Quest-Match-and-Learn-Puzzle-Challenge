@@ -8,6 +8,8 @@ function toJson(session) {
     status: session.status,
     set_id: session.set_id,
     host_id: session.host_id,
+    started_at: session.started_at,
+    ended_at: session.ended_at,
     created_at: session.created_at,
   };
 }
