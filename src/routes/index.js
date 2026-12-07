@@ -1,16 +1,27 @@
 'use strict';
 
 const express = require('express');
-const models = require('../models');
-const createAuthService = require('../services/auth.service');
-const createAuthController = require('../controllers/auth.controller');
-const createAuthRoutes = require('./auth.routes');
+const currentUser = require('../middlewares/current-user');
+const hubKey = require('../middlewares/hub-key');
+const resultsService = require('../services/results.service');
+const authRoutes = require('./auth.routes');
+const healthRoutes = require('./health.routes');
 
 const router = express.Router();
 
-const authService = createAuthService(models);
-const authController = createAuthController(authService);
+router.use(currentUser);
 
-router.use('/auth', createAuthRoutes(authController));
+router.use('/health', healthRoutes);
+router.use('/auth', authRoutes);
+
+router.get('/results', hubKey, async (req, res, next) => {
+  try {
+    const data = await resultsService.getResults(); // match your service's actual method name
+    const results = Array.isArray(data) ? data : (data.results || data.data || []);
+    return res.status(200).json({ results });
+  } catch (err) {
+    return next(err);
+  }
+});
 
 module.exports = router;

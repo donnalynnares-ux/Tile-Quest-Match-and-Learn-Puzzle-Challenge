@@ -1,24 +1,42 @@
-// Builds the Express app. Does NOT start listening - server.js does that.
+'use strict';
+
 const express = require('express');
-const morgan = require('morgan');
-const env = require('./config/env');
-const models = require('./models');
+const helmet = require('helmet');
+const cors = require('cors');
+const currentUser = require('./middlewares/current-user');
 const routes = require('./routes');
-const createAuthService = require('./services/auth.service');
-const createAuthController = require('./controllers/auth.controller');
-const createAuthRoutes = require('./routes/auth.routes');
 const notFound = require('./middlewares/not-found');
 const errorHandler = require('./middlewares/error-handler');
 
 const app = express();
 
-if (env.nodeEnv !== 'test') app.use(morgan('dev'));
+const allowedOrigins = (
+  process.env.CORS_ORIGIN ||
+  process.env.ALLOWED_ORIGINS ||
+  'http://localhost:5173'
+)
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+app.use(helmet());
+app.use(
+  cors({
+    origin(origin, callback) {
+      // Allow non-browser / same-origin requests with no Origin header
+      if (!origin) {
+        return callback(null, true);
+      }
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, origin);
+      }
+      return callback(null, false);
+    },
+  })
+);
 app.use(express.json());
 
-const authService = createAuthService(models);
-const authController = createAuthController(authService);
-
-app.use('/api/v1/auth', createAuthRoutes(authController));
+app.use(currentUser);
 app.use('/api/v1', routes);
 
 app.use(notFound);

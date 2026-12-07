@@ -1,32 +1,40 @@
 'use strict';
 
-function errorHandler(err, req, res, next) {
-  if (res.headersSent) {
-    return next(err);
-  }
-
-  const status = err.status || err.statusCode || 500;
-  const code =
-    err.code ||
-    (status === 400
-      ? 'BAD_REQUEST'
-      : status === 401
-      ? 'UNAUTHORIZED'
-      : status === 403
-      ? 'FORBIDDEN'
-      : status === 404
-      ? 'NOT_FOUND'
-      : status === 409
-      ? 'CONFLICT'
-      : 'INTERNAL_SERVER_ERROR');
-
-  return res.status(status).json({
-    error: {
-      code,
-      message: status === 500 ? 'Internal server error' : err.message,
-      ...(err.details ? { details: err.details } : {}),
-    },
-  });
+function createAuthError(status, code, message) {
+  const err = new Error(message);
+  err.status = status;
+  err.statusCode = status;
+  err.code = code;
+  return err;
 }
 
-module.exports = errorHandler;
+function requireAuth(req, res, next) {
+  if (!req.user) {
+    return next(createAuthError(401, 'UNAUTHORIZED', 'Authentication required'));
+  }
+  return next();
+}
+
+function requireRole(...allowedRoles) {
+  const allowed = allowedRoles
+    .flat()
+    .map((role) => String(role).trim().toUpperCase());
+
+  return function authorizeRole(req, res, next) {
+    if (!req.user) {
+      return next(createAuthError(401, 'UNAUTHORIZED', 'Authentication required'));
+    }
+
+    const currentRole = String(req.user.role || '').trim().toUpperCase();
+    if (!allowed.includes(currentRole)) {
+      return next(createAuthError(403, 'FORBIDDEN', 'Insufficient permissions'));
+    }
+
+    return next();
+  };
+}
+
+module.exports = {
+  requireAuth,
+  requireRole,
+};

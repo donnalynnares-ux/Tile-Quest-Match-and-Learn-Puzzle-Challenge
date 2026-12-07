@@ -1,9 +1,22 @@
+'use strict';
+
 const { sequelize } = require('../models');
 const { QueryTypes } = require('sequelize');
 
-async function findFinishedGamePlayers(since) {
+function normalizeSince(since) {
+  if (!since) {
+    return null;
+  }
+
+  const date = since instanceof Date ? since : new Date(since);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+async function findFinishedGamePlayers(since = null) {
+  const normalizedSince = normalizeSince(since);
+
   const sql = `
-    SELECT 
+    SELECT
       s.join_pin AS session_code,
       s.started_at,
       s.ended_at,
@@ -11,21 +24,21 @@ async function findFinishedGamePlayers(since) {
       p.nickname,
       p.score,
       (
-        (SELECT COUNT(*) FROM answers a WHERE a.player_id = p.player_id) 
+        (SELECT COUNT(*) FROM answers a WHERE a.player_id = p.player_id)
         = (SELECT COUNT(*) FROM questions q WHERE q.set_id = s.set_id)
       ) AS completed
     FROM game_sessions s
     JOIN players p ON p.session_id = s.session_id
     JOIN users u ON u.user_id = p.user_id
     WHERE s.status = 'CLOSED'
-      AND (CAST(:since AS timestamptz) IS NULL OR s.ended_at > CAST(:since AS timestamptz))
+      AND (:since IS NULL OR s.ended_at > :since)
     ORDER BY s.ended_at DESC, p.score DESC
   `;
 
   return sequelize.query(sql, {
     type: QueryTypes.SELECT,
-    replacements: { 
-      since: since ? since.toISOString() : null 
+    replacements: {
+      since: normalizedSince,
     },
   });
 }
