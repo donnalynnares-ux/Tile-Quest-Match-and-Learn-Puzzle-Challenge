@@ -1,3 +1,5 @@
+﻿'use strict';
+
 // The single place that maps URLs to route files.
 const { Router } = require('express');
 const currentUser = require('../middlewares/current-user');

@@ -1,12 +1,13 @@
-const { Router } = require('express');
+﻿const { Router } = require('express');
 const controller = require('../controllers/question-set.controller');
 const rules = require('../validators/question-set.validator');
 const validate = require('../middlewares/validate');
 const requireUser = require('../middlewares/require-user');
+const requireRole = require('../middlewares/require-role');
 
 const router = Router();
 
-router.use(requireUser('HOST', 'ADMIN'));
+router.use(requireUser, requireRole('HOST', 'ADMIN'));
 
 router.get('/', controller.list);
 router.post('/', rules.createRules, validate, controller.create);

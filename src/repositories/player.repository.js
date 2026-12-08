@@ -1,27 +1,46 @@
-const { Player } = require('../models');
+﻿'use strict';
+
+const db = require('../models');
+
+function getPlayerModel() {
+  if (!db.Player) {
+    const err = new Error('Player model is not registered in src/models');
+    err.status = 500;
+    throw err;
+  }
+  return db.Player;
+}
 
 function findSeat(sessionId, userId) {
-  return Player.findOne({ where: { session_id: sessionId, user_id: userId } });
+  return getPlayerModel().findOne({
+    where: { session_id: sessionId, user_id: userId },
+  });
 }
 
 function countBySession(sessionId) {
-  return Player.count({ where: { session_id: sessionId } });
-}
-
-function create(data) {
-  return Player.create(data);
+  return getPlayerModel().count({
+    where: { session_id: sessionId },
+  });
 }
 
 function markSeen(player) {
   return player.update({ last_seen_at: new Date() });
 }
 
+function create(data) {
+  return getPlayerModel().create(data);
+}
+
 function findAllBySession(sessionId) {
-  return Player.findAll({
+  return getPlayerModel().findAll({
     where: { session_id: sessionId },
-    attributes: ['player_id', 'nickname', 'score', 'last_seen_at'],
-    order: [['score', 'DESC']],
   });
 }
 
-module.exports = { findSeat, countBySession, create, markSeen, findAllBySession };
+module.exports = {
+  findSeat,
+  countBySession,
+  markSeen,
+  create,
+  findAllBySession,
+};

@@ -1,8 +1,8 @@
 # dependencies - anyone can rebuild these with "npm install"
 node_modules/
-
-# secrets - never commit real passwords
-.env
+coverage/
+uploads/*/*
+!uploads/*/.gitkeep
 
 # editor and OS noise
 .vscode/
@@ -11,3 +11,4 @@ Thumbs.db
 
 # logs
 *.log
+Tile-Quest-Match-and-Learn-Puzzle-Challenge/
