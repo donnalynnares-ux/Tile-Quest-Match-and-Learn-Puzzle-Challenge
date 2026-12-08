@@ -9,7 +9,7 @@ const errorHandler = require('./middlewares/error-handler');
 const app = express();
 
 // Middleware runs in this order for every request.
-if (env.nodeEnv !== 'test') app.use(morgan('dev'));   // 1. one log line per request
+if (env.app.env !== 'test') app.use(morgan('dev'));   // 1. one log line per request
 app.use(express.json());                              // 2. turn the JSON body into req.body
 
 // Hub Contract: every endpoint lives under /api/v1

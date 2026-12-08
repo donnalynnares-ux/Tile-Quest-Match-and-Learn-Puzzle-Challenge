@@ -33,7 +33,7 @@ function errorHandler(err, req, res, next) {
   }
 
   // 4. Anything else is our bug. Full detail to the log, a fixed sentence to the client.
-  console.error(err);
+  console.error('Unhandled server error:', err.name || 'Error');
   return res.status(500).json({
     error: { code: 'INTERNAL_ERROR', message: 'Something went wrong on the server.' },
   });
