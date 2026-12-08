@@ -17,5 +17,6 @@ router.use('/auth', createAuthRoutes(authController));
 router.use('/users', currentUser, require('./user.routes'));
 router.use('/question-sets', currentUser, require('./question-set.routes'));
 router.use('/sessions', currentUser, require('./session.routes'));
+router.use('/', require('./docs.routes'));
 
 module.exports = router;

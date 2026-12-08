@@ -9,6 +9,10 @@ uploads/*/*
 .DS_Store
 Thumbs.db
 
+# local environment and secrets
+.env
+*.env.local
+
 # logs
 *.log
 Tile-Quest-Match-and-Learn-Puzzle-Challenge/
