@@ -1,7 +1,7 @@
 const { GameSession } = require('../models');
 
-function findByCode(code) {
-  return GameSession.findOne({ where: { join_pin: code } });
+function findByCode(code, options = {}) {
+  return GameSession.findOne({ where: { join_pin: code }, ...options });
 }
 
 function findById(id) {
@@ -12,8 +12,12 @@ function create(data) {
   return GameSession.create(data);
 }
 
-function update(session, changes) {
-  return session.update(changes);
+function update(session, changes, options = {}) {
+  return session.update(changes, options);
 }
 
-module.exports = { findByCode, findById, create, update };
+function withTransaction(work) {
+  return GameSession.sequelize.transaction(work);
+}
+
+module.exports = { findByCode, findById, create, update, withTransaction };

@@ -7,7 +7,7 @@ const requireRole = require('../middlewares/require-role');
 
 const router = Router();
 
-router.use(requireUser, requireRole('HOST', 'ADMIN'));
+router.use(requireUser(), requireRole('HOST', 'ADMIN'));
 
 router.get('/', controller.list);
 router.post('/', rules.createRules, validate, controller.create);

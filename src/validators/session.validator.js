@@ -1,7 +1,7 @@
 const { body, param } = require('express-validator');
 
 const codeParam = param('code')
-  .matches(/^[1-9][0-9]{5}$/).withMessage('the join code must be six digits');
+  .matches(/^[0-9]{6}$/).withMessage('code must contain exactly six digits');
 
 const createRules = [
   body('set_id')
@@ -13,7 +13,10 @@ const createRules = [
 
 const statusRules = [
   codeParam,
-  body('status').isIn(['RUNNING', 'CLOSED']).withMessage('status must be RUNNING or CLOSED'),
+  body('status')
+    .exists().withMessage('status is required')
+    .bail()
+    .isIn(['RUNNING', 'CLOSED']).withMessage('status must be RUNNING or CLOSED'),
 ];
 
 const joinRules = [

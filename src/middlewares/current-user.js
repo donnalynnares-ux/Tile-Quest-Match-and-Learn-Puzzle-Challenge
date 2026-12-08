@@ -7,7 +7,7 @@
 const env = require('../config/env');
 const userRepository = require('../repositories/user.repository');
 
-if (env.nodeEnv === 'production') {
+if (env.app.env === 'production') {
   throw new Error('current-user.js is the Week 11 stand-in. Replace it before production.');
 }
 
