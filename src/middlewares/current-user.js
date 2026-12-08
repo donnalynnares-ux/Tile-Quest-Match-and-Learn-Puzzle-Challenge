@@ -1,23 +1,42 @@
-// TEMPORARY - Week 11 only.
-// Login is built in Week 12. Until then the caller says who they are in a header:
-//     X-Demo-User: 2099-0001
-// Anyone can type any ID, so this is NOT security. It only lets us build and
-// test endpoints before login exists. Week 12 replaces the inside of this file
-// with a real token check. Controllers and services read req.user and stay the same.
-const env = require('../config/env');
-const userRepository = require('../repositories/user.repository');
+'use strict';
 
-if (env.nodeEnv === 'production') {
-  throw new Error('current-user.js is the Week 11 stand-in. Replace it before production.');
-}
+const jwt = require('jsonwebtoken');
+const token = require('../security/token');
+const userRepository = require('../repositories/user.repository');
+const { toJson } = require('../utils/user-json');
+const { unauthorized } = require('../errors/app-error');
 
 async function currentUser(req, res, next) {
-  const schoolId = req.get('X-Demo-User');
-  const user = schoolId ? await userRepository.findBySchoolId(schoolId) : null;
+  const authorization = req.get('Authorization');
+  req.user = null;
+  if (!authorization) return next();
 
-  // Only what the rest of the code needs. Never the whole account.
-  req.user = user ? { user_id: user.user_id, school_id: user.school_id, role: user.role } : null;
-  next();
+  const match = /^Bearer ([^\s]+)$/i.exec(authorization);
+  if (!match) {
+    return next(unauthorized('A valid bearer token is required.', 'INVALID_TOKEN'));
+  }
+
+  let claims;
+  try {
+    claims = token.verify(match[1]);
+  } catch (error) {
+    if (
+      error instanceof jwt.JsonWebTokenError ||
+      error instanceof jwt.TokenExpiredError ||
+      error instanceof jwt.NotBeforeError
+    ) {
+      return next(unauthorized('The bearer token is invalid or expired.', 'INVALID_TOKEN'));
+    }
+    return next(error);
+  }
+
+  const user = await userRepository.findById(claims.sub);
+  if (!user) {
+    return next(unauthorized('The bearer token is invalid or expired.', 'INVALID_TOKEN'));
+  }
+
+  req.user = toJson(user);
+  return next();
 }
 
 module.exports = currentUser;

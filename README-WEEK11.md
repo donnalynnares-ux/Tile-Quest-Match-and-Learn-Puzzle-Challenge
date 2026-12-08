@@ -42,7 +42,7 @@ are your own.
 | `src/errors/constraint-map.js` | YOURS: turns each constraint into a status, code and message |
 | `src/middlewares/error-handler.js` | One place that sends every error, in one shape |
 | `src/middlewares/validate.js` | Stops a request with 400 when a validation rule fails |
-| `src/middlewares/current-user.js` | TEMPORARY: reads the `X-Demo-User` header into `req.user` |
+| `src/middlewares/current-user.js` | Reads the signed bearer token into `req.user` |
 | `src/middlewares/require-user.js` | Guards a route: 401 without an account, 403 with the wrong role |
 | `src/repositories/user.repository.js` | Finds an account by school ID |
 | `src/models/user.js` | The `users` table from Design Change Notice 01 |
@@ -52,12 +52,6 @@ are your own.
 
 ## Saying who you are (Week 11 only)
 
-Login is built in Week 12. Until then, send the school ID of a seeded account:
-
-```
-X-Demo-User: 2099-0001
-```
-
-This is not security: anyone can type any ID. `current-user.js` refuses to load
-when `NODE_ENV=production`. Week 12 replaces the inside of that file, and nothing
-else in your code changes.
+Protected routes require a valid `Authorization: Bearer <token>` header. Obtain a
+token through `POST /api/v1/auth/login`; missing or invalid credentials receive
+401, and authenticated users with the wrong role receive 403.

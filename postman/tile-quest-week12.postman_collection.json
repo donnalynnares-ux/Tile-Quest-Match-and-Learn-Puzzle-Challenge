@@ -1,0 +1,1313 @@
+{
+  "info": {
+    "_postman_id": "d17b2389-8e06-4bb4-a05d-43e24a67f9c2",
+    "name": "Tile Quest API - Week 12 Accounts",
+    "description": "Run the login folder first, then Accounts, then the authenticated game API workflow.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001/api/v1"
+    },
+    {
+      "key": "demoPassword",
+      "value": "DemoPass123!"
+    },
+    {
+      "key": "hostSchoolId",
+      "value": "2099-0001"
+    },
+    {
+      "key": "playerSchoolId",
+      "value": "2099-0002"
+    },
+    {
+      "key": "adminSchoolId",
+      "value": "2099-0006"
+    },
+    {
+      "key": "hostToken",
+      "value": ""
+    },
+    {
+      "key": "playerToken",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "registeredUserId",
+      "value": ""
+    },
+    {
+      "key": "adminUserId",
+      "value": ""
+    },
+    {
+      "key": "questionSetId",
+      "value": ""
+    },
+    {
+      "key": "sessionCode",
+      "value": ""
+    },
+    {
+      "key": "joinedPlayerId",
+      "value": ""
+    },
+    {
+      "key": "failedLoginBody",
+      "value": ""
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const expected = {",
+          "  'Log in as host': 200,",
+          "  'Log in as player': 200,",
+          "  'Log in as admin': 200,",
+          "  'Register a player': 201,",
+          "  'Register the same school ID again': 409,",
+          "  'Register while requesting ADMIN': 201,",
+          "  'Reject a weak password': 400,",
+          "  'Wrong password login': 401,",
+          "  'Unknown school ID login': 401,",
+          "  'Get my account': 200,",
+          "  'Get my account without a token': 401,",
+          "  'Get my account with a tampered token': 401,",
+          "  'Legacy identity header is ignored': 401,",
+          "  'Player cannot list users': 403,",
+          "  'Admin lists users': 200,",
+          "  'Admin promotes a user': 200,",
+          "  'Admin cannot change own role': 409,",
+          "  'Health check': 200,",
+          "  'Game information': 200,",
+          "  'Host lists question sets': 200,",
+          "  'Host creates a question set': 201,",
+          "  'Host reads the question set': 200,",
+          "  'Host updates the question set': 200,",
+          "  'Host starts a session': 201,",
+          "  'Player reads the session': 200,",
+          "  'Player joins the session': 201,",
+          "  'Player rejoins the same seat': 200,",
+          "  'Player lists session seats': 200,",
+          "  'Host starts the game': 200,",
+          "  'Player reads the running session': 200,",
+          "  'Host closes the game': 200,",
+          "  'Registration rejects an invalid school ID': 400,",
+          "  'Registration rejects a non-text name': 400,",
+          "  'Registration rejects an invalid email': 400,",
+          "  'Registration rejects an overlong password': 400,",
+          "  'Login rejects a non-text school ID': 400,",
+          "  'Login rejects a missing password': 400,",
+          "  'Login rejects an object password': 400,",
+          "  'Player cannot change a user role': 403,",
+          "  'Host cannot list users': 403,",
+          "  'Missing token cannot list users': 401,",
+          "  'Player cannot create a question set': 403,",
+          "  'Player cannot create a session': 403,",
+          "  'Player cannot change session status': 403,",
+          "  'Missing token cannot create a session': 401",
+          "};",
+          "pm.variables.set('expectedStatus', expected[pm.info.requestName]);"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Expected status code', function () {",
+          "  pm.response.to.have.status(Number(pm.variables.get('expectedStatus')));",
+          "});"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Log in (run this folder first)",
+      "item": [
+        {
+          "name": "Log in as host",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('hostToken', body.token);",
+                  "pm.test('Bearer token and host account returned', function () {",
+                  "  pm.expect(body.token_type).to.eql('Bearer');",
+                  "  pm.expect(body.user.role).to.eql('HOST');",
+                  "  pm.expect(body).not.to.have.property('password_hash');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"school_id\":\"{{hostSchoolId}}\",\"password\":\"{{demoPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Log in as player",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('playerToken', body.token);",
+                  "pm.test('Bearer token and player account returned', function () {",
+                  "  pm.expect(body.token_type).to.eql('Bearer');",
+                  "  pm.expect(body.user.role).to.eql('PLAYER');",
+                  "  pm.expect(body).not.to.have.property('password_hash');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"school_id\":\"{{playerSchoolId}}\",\"password\":\"{{demoPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Log in as admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('adminToken', body.token);",
+                  "pm.collectionVariables.set('adminUserId', String(body.user.user_id));",
+                  "pm.test('Bearer token and admin account returned', function () {",
+                  "  pm.expect(body.token_type).to.eql('Bearer');",
+                  "  pm.expect(body.user.role).to.eql('ADMIN');",
+                  "  pm.expect(body).not.to.have.property('password_hash');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"school_id\":\"{{adminSchoolId}}\",\"password\":\"{{demoPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Accounts",
+      "item": [
+        {
+          "name": "Register a player",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('registeredUserId', String(body.user.user_id));",
+                  "pm.test('Created account is a player and contains no hash', function () {",
+                  "  pm.expect(body.user.role).to.eql('PLAYER');",
+                  "  pm.expect(body.user.school_id).to.eql('2099-9901');",
+                  "  pm.expect(body).not.to.have.property('password_hash');",
+                  "  pm.expect(body.user).not.to.have.property('password_hash');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"school_id\":\"2099-9901\",\"full_name\":\"Postman Player\",\"email\":\"postman.player@tilequest.test\",\"password\":\"PostmanPass123\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Register the same school ID again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Duplicate school ID has the expected conflict code', function () {",
+                  "  pm.expect(pm.response.json().error.code).to.eql('SCHOOL_ID_TAKEN');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"school_id\":\"2099-9901\",\"full_name\":\"Duplicate Player\",\"email\":\"postman.duplicate@tilequest.test\",\"password\":\"PostmanPass123\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Register while requesting ADMIN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Client cannot choose an elevated role', function () {",
+                  "  pm.expect(body.user.role).to.eql('PLAYER');",
+                  "  pm.expect(body.user.school_id).to.eql('2099-9902');",
+                  "  pm.expect(body.user).not.to.have.property('password_hash');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"school_id\":\"2099-9902\",\"full_name\":\"Requested Admin\",\"email\":\"requested.admin@tilequest.test\",\"password\":\"PostmanPass123\",\"role\":\"ADMIN\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Reject a weak password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Validation identifies the weak password field', function () {",
+                  "  pm.expect(pm.response.json().error.code).to.eql('VALIDATION_FAILED');",
+                  "  pm.expect(pm.response.json().error.details.some(function (item) { return item.field === 'password'; })).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"school_id\":\"2099-9903\",\"full_name\":\"Weak Password\",\"email\":\"weak.password@tilequest.test\",\"password\":\"weak\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Wrong password login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('failedLoginBody', pm.response.text());",
+                  "pm.test('Invalid credentials have the standard error shape', function () {",
+                  "  pm.expect(pm.response.json().error.code).to.eql('INVALID_CREDENTIALS');",
+                  "  pm.expect(pm.response.json().error.message).to.eql('Invalid school ID or password');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"school_id\":\"2099-9901\",\"password\":\"DifferentPass123\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Unknown school ID login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unknown school ID response exactly matches wrong-password response', function () {",
+                  "  pm.expect(pm.response.text()).to.eql(pm.collectionVariables.get('failedLoginBody'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"school_id\":\"2099-9999\",\"password\":\"DifferentPass123\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Get my account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Authenticated account is returned without a password hash', function () {",
+                  "  pm.expect(pm.response.json().user.school_id).to.eql('2099-0002');",
+                  "  pm.expect(pm.response.json().user).not.to.have.property('password_hash');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Get my account without a token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Get my account with a tampered token",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const parts = pm.collectionVariables.get('playerToken').split('.');",
+                  "parts[2] = (parts[2][0] === 'a' ? 'b' : 'a') + parts[2].slice(1);",
+                  "pm.variables.set('tamperedToken', parts.join('.'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tamperedToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Legacy identity header is ignored",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Demo-User",
+                "value": "2099-0001"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Player cannot list users",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users"
+          }
+        },
+        {
+          "name": "Admin lists users",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('User list is serialized without password hashes', function () {",
+                  "  pm.expect(body.users).to.be.an('array').that.is.not.empty;",
+                  "  pm.expect(body.users.every(function (user) { return !Object.prototype.hasOwnProperty.call(user, 'password_hash'); })).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users"
+          }
+        },
+        {
+          "name": "Admin promotes a user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Role update is serialized safely', function () {",
+                  "  pm.expect(pm.response.json().user.role).to.eql('HOST');",
+                  "  pm.expect(pm.response.json().user).not.to.have.property('password_hash');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"role\":\"HOST\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/users/{{registeredUserId}}/role"
+          }
+        },
+        {
+          "name": "Admin cannot change own role",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Self-role changes have the conflict code', function () {",
+                  "  pm.expect(pm.response.json().error.code).to.eql('CANNOT_CHANGE_OWN_ROLE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"role\":\"PLAYER\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/users/{{adminUserId}}/role"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Authenticated game API",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "Game information",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/game-info"
+          }
+        },
+        {
+          "name": "Host lists question sets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/question-sets"
+          }
+        },
+        {
+          "name": "Host creates a question set",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('questionSetId', String(pm.response.json().id));",
+                  "pm.test('Created question set has an ID', function () {",
+                  "  pm.expect(pm.response.json().title).to.eql('Postman Week 12 Set');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Postman Week 12 Set\",\"subject\":\"API testing\",\"is_public\":false}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/question-sets"
+          }
+        },
+        {
+          "name": "Host reads the question set",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/question-sets/{{questionSetId}}"
+          }
+        },
+        {
+          "name": "Host updates the question set",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Postman Week 12 Updated\",\"subject\":\"API testing\",\"is_public\":false}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/question-sets/{{questionSetId}}"
+          }
+        },
+        {
+          "name": "Host starts a session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('sessionCode', String(pm.response.json().code));",
+                  "pm.test('Session has a six-digit join code', function () {",
+                  "  pm.expect(pm.response.json().code).to.match(/^[1-9][0-9]{5}$/);",
+                  "  pm.expect(pm.response.json().status).to.eql('LOBBY');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"set_id\":{{questionSetId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/sessions"
+          }
+        },
+        {
+          "name": "Player reads the session",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions/{{sessionCode}}"
+          }
+        },
+        {
+          "name": "Player joins the session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('joinedPlayerId', String(pm.response.json().player_id));",
+                  "pm.test('First join creates a seat', function () {",
+                  "  pm.expect(pm.response.json().rejoined).to.eql(false);",
+                  "  pm.expect(pm.response.json().score).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nickname\":\"Postman Player\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/sessions/{{sessionCode}}/players"
+          }
+        },
+        {
+          "name": "Player rejoins the same seat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rejoin preserves player ID and score', function () {",
+                  "  pm.expect(String(pm.response.json().player_id)).to.eql(pm.collectionVariables.get('joinedPlayerId'));",
+                  "  pm.expect(pm.response.json().rejoined).to.eql(true);",
+                  "  pm.expect(pm.response.json().score).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nickname\":\"Different Nickname\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/sessions/{{sessionCode}}/players"
+          }
+        },
+        {
+          "name": "Player lists session seats",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions/{{sessionCode}}/players"
+          }
+        },
+        {
+          "name": "Host starts the game",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"RUNNING\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/sessions/{{sessionCode}}"
+          }
+        },
+        {
+          "name": "Player reads the running session",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions/{{sessionCode}}"
+          }
+        },
+        {
+          "name": "Host closes the game",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"CLOSED\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/sessions/{{sessionCode}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Validation and guard-order cases",
+      "item": [
+        {
+          "name": "Registration rejects an invalid school ID",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"school_id\":\"!\",\"full_name\":\"Invalid ID\",\"email\":\"invalid.id@tilequest.test\",\"password\":\"ValidPass123\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Registration rejects a non-text name",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"school_id\":\"2099-9910\",\"full_name\":{\"first\":\"Text\"},\"email\":\"object.name@tilequest.test\",\"password\":\"ValidPass123\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Registration rejects an invalid email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"school_id\":\"2099-9911\",\"full_name\":\"Invalid Email\",\"email\":\"not-an-email\",\"password\":\"ValidPass123\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Registration rejects an overlong password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"school_id\":\"2099-9912\",\"full_name\":\"Long Password\",\"email\":\"long.password@tilequest.test\",\"password\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA1\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Login rejects a non-text school ID",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"school_id\":{\"value\":\"2099-0002\"},\"password\":\"{{demoPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Login rejects a missing password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"school_id\":\"2099-0002\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Login rejects an object password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"school_id\":\"2099-0002\",\"password\":{\"value\":\"{{demoPassword}}\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Player cannot change a user role",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"role\":\"INVALID\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/users/not-an-id/role"
+          }
+        },
+        {
+          "name": "Host cannot list users",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users"
+          }
+        },
+        {
+          "name": "Missing token cannot list users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users"
+          }
+        },
+        {
+          "name": "Player cannot create a question set",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"\",\"is_public\":\"not-a-boolean\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/question-sets"
+          }
+        },
+        {
+          "name": "Player cannot create a session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"set_id\":\"not-an-id\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/sessions"
+          }
+        },
+        {
+          "name": "Player cannot change session status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"INVALID\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/sessions/000000"
+          }
+        },
+        {
+          "name": "Missing token cannot create a session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"set_id\":\"not-an-id\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/sessions"
+          }
+        }
+      ]
+    }
+  ]
+}

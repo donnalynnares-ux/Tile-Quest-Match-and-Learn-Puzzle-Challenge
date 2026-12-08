@@ -7,14 +7,22 @@ const env = require('../config/env');
 function issue(user) {
   return jwt.sign(
     { sub: String(user.user_id), role: user.role },
-    env.jwt.secret,
-    { algorithm: 'HS256', expiresIn: env.jwt.expiresIn }
+    env.auth.jwtSecret,
+    { algorithm: 'HS256', expiresIn: env.auth.jwtExpiresIn }
   );
 }
 
 // Returns the payload, or throws when the token is forged, damaged or expired.
 function verify(token) {
-  return jwt.verify(token, env.jwt.secret, { algorithms: ['HS256'] });
+  return jwt.verify(token, env.auth.jwtSecret, { algorithms: ['HS256'] });
 }
 
-module.exports = { issue, verify };
+function expiresInSeconds(token) {
+  const payload = jwt.decode(token);
+  if (!payload || !Number.isInteger(payload.exp) || !Number.isInteger(payload.iat)) {
+    throw new Error('The issued token does not contain expiry timestamps.');
+  }
+  return payload.exp - payload.iat;
+}
+
+module.exports = { issue, verify, expiresInSeconds };

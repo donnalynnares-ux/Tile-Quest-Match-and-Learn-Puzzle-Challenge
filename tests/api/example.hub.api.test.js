@@ -21,6 +21,8 @@ test('GET /results needs the Hub key', async () => {
   expect((await request(app).get('/api/v1/results')).status).toBe(401);
   const res = await request(app).get('/api/v1/results').set('X-Hub-Key', process.env.HUB_API_KEY);
   expect(res.status).toBe(200);
+  expect(Number.isNaN(Date.parse(res.body.generated_at))).toBe(false);
+  expect(Array.isArray(res.body.results)).toBe(true);
   expect(res.body.results[0].podium.length).toBeGreaterThanOrEqual(3);
 });
 
