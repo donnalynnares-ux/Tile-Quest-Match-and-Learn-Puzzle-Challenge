@@ -11,7 +11,9 @@ async function getResults(req, res) {
     });
   }
 
-  const results = await resultsService.listFinishedGames(since ? new Date(since) : null);
+  const { results } = await resultsService.getResults({
+    since: since ? new Date(since) : null,
+  });
   res.status(200).json({
     game: gameInfo.slug,
     developer: gameInfo.developer,

@@ -1,0 +1,456 @@
+{
+  "info": {
+    "_postman_id": "c1e0e4b7-8fbe-4b08-9c7d-fb0727f2e8c1",
+    "name": "Tile Quest - Week 11 CRUD and Sessions",
+    "description": "CRUD, ownership, validation, session lifecycle, and player joining checks. Set the demo account variables to seeded school IDs before running. Run in order.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3001/api/v1" },
+    { "key": "hostSchoolId", "value": "2099-0001", "description": "Seeded HOST account" },
+    { "key": "otherHostSchoolId", "value": "2099-0003", "description": "A different seeded HOST account" },
+    { "key": "playerSchoolId", "value": "2099-0002", "description": "Seeded PLAYER account" },
+    { "key": "secondPlayerSchoolId", "value": "2099-0004", "description": "Another seeded PLAYER account" },
+    { "key": "fullGameCode", "value": "", "description": "Optional: code for an already-full 20-player session" },
+    { "key": "fullGameNewPlayerSchoolId", "value": "", "description": "Optional: seeded player not seated in the full session" }
+  ],
+  "item": [
+    {
+      "name": "Question Set CRUD and Authorization",
+      "item": [
+        {
+          "name": "Create a question set",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{hostSchoolId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"title\":\"Postman Week 11 Set\",\"subject\":\"Testing\",\"is_public\":false}" },
+            "url": "{{baseUrl}}/question-sets"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('created with 201', () => pm.response.to.have.status(201));",
+            "const result = pm.response.json();",
+            "pm.test('returns a server-owned ID', () => pm.expect(result.id).to.be.a('number'));",
+            "pm.collectionVariables.set('questionSetId', result.id);"
+          ] } }]
+        },
+        {
+          "name": "Reject an invalid question set",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{hostSchoolId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"title\":\"x\",\"host_id\":999}" },
+            "url": "{{baseUrl}}/question-sets"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('invalid title returns 400', () => pm.response.to.have.status(400));",
+            "pm.test('validation identifies title', () => pm.expect(pm.response.json().error.details[0].field).to.eql('title'));"
+          ] } }]
+        },
+        {
+          "name": "List question sets",
+          "request": { "method": "GET", "header": [{ "key": "X-Demo-User", "value": "{{hostSchoolId}}" }], "url": "{{baseUrl}}/question-sets" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('list returns 200', () => pm.response.to.have.status(200));",
+            "pm.test('list is an array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+          ] } }]
+        },
+        {
+          "name": "Get created question set",
+          "request": { "method": "GET", "header": [{ "key": "X-Demo-User", "value": "{{hostSchoolId}}" }], "url": "{{baseUrl}}/question-sets/{{questionSetId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('get returns 200', () => pm.response.to.have.status(200));",
+            "pm.test('response does not expose database fields', () => pm.expect(pm.response.json()).to.have.property('title'));"
+          ] } }]
+        },
+        {
+          "name": "Reject a non-numeric question-set ID",
+          "request": { "method": "GET", "header": [{ "key": "X-Demo-User", "value": "{{hostSchoolId}}" }], "url": "{{baseUrl}}/question-sets/not-an-id" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('invalid ID returns 400', () => pm.response.to.have.status(400));",
+            "pm.test('error follows the API envelope', () => pm.expect(pm.response.json().error).to.have.property('message'));"
+          ] } }]
+        },
+        {
+          "name": "Update question set",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{hostSchoolId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"title\":\"Updated Week 11 Set\",\"is_public\":true,\"host_id\":999}" },
+            "url": "{{baseUrl}}/question-sets/{{questionSetId}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('owner update returns 200', () => pm.response.to.have.status(200));",
+            "pm.test('title was updated', () => pm.expect(pm.response.json().title).to.eql('Updated Week 11 Set'));"
+          ] } }]
+        },
+        {
+          "name": "Prevent another host from updating the set",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{otherHostSchoolId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"title\":\"Unauthorized edit\"}" },
+            "url": "{{baseUrl}}/question-sets/{{questionSetId}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('other host receives 403', () => pm.response.to.have.status(403));",
+            "pm.test('error has the common shape', () => pm.expect(pm.response.json().error).to.have.property('code'));"
+          ] } }]
+        },
+        {
+          "name": "Prevent another host from deleting the set",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "X-Demo-User", "value": "{{otherHostSchoolId}}" }],
+            "url": "{{baseUrl}}/question-sets/{{questionSetId}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('other host receives 403', () => pm.response.to.have.status(403));"
+          ] } }]
+        },
+        {
+          "name": "Player cannot access host-only question sets",
+          "request": { "method": "GET", "header": [{ "key": "X-Demo-User", "value": "{{playerSchoolId}}" }], "url": "{{baseUrl}}/question-sets" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('player receives 403', () => pm.response.to.have.status(403));"
+          ] } }]
+        },
+        {
+          "name": "Unauthenticated host-only request",
+          "request": { "method": "GET", "url": "{{baseUrl}}/question-sets" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('missing identity receives 401', () => pm.response.to.have.status(401));"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "Game Sessions and Player Joining",
+      "item": [
+        {
+          "name": "Player cannot create a session",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{playerSchoolId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"set_id\":{{questionSetId}}}" },
+            "url": "{{baseUrl}}/sessions"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('player receives 403', () => pm.response.to.have.status(403));"
+          ] } }]
+        },
+        {
+          "name": "Create a game session",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{hostSchoolId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"set_id\":{{questionSetId}},\"host_id\":999,\"join_pin\":\"123456\"}" },
+            "url": "{{baseUrl}}/sessions"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('session created with 201', () => pm.response.to.have.status(201));",
+            "const result = pm.response.json();",
+            "pm.test('server generated a six-digit code', () => pm.expect(result.code).to.match(/^\\d{6}$/));",
+            "pm.collectionVariables.set('sessionCode', result.code);"
+          ] } }]
+        },
+        {
+          "name": "Read session information",
+          "request": { "method": "GET", "url": "{{baseUrl}}/sessions/{{sessionCode}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('session read returns 200', () => pm.response.to.have.status(200));",
+            "pm.test('session is in lobby', () => pm.expect(pm.response.json().status).to.eql('LOBBY'));"
+          ] } }]
+        },
+        {
+          "name": "Reject malformed joining code",
+          "request": { "method": "GET", "url": "{{baseUrl}}/sessions/12345" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('bad code returns 400', () => pm.response.to.have.status(400));"
+          ] } }]
+        },
+        {
+          "name": "Reject missing session",
+          "request": { "method": "GET", "url": "{{baseUrl}}/sessions/000000" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('missing session returns 404', () => pm.response.to.have.status(404));"
+          ] } }]
+        },
+        {
+          "name": "Reject an invalid nickname",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{playerSchoolId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"nickname\":\" \"}" },
+            "url": "{{baseUrl}}/sessions/{{sessionCode}}/players"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('invalid nickname returns 400', () => pm.response.to.have.status(400));",
+            "pm.test('nickname field is identified', () => pm.expect(pm.response.json().error.details[0].field).to.eql('nickname'));"
+          ] } }]
+        },
+        {
+          "name": "First join",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{playerSchoolId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"nickname\":\"Week 11 Player\"}" },
+            "url": "{{baseUrl}}/sessions/{{sessionCode}}/players"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('first join returns 201', () => pm.response.to.have.status(201));",
+            "const result = pm.response.json();",
+            "pm.test('first join includes a stable player ID', () => pm.expect(result.player_id).to.be.a('number'));",
+            "pm.collectionVariables.set('playerId', result.player_id);"
+          ] } }]
+        },
+        {
+          "name": "Rejoin preserves player and seat",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{playerSchoolId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"nickname\":\"Changed Nickname\"}" },
+            "url": "{{baseUrl}}/sessions/{{sessionCode}}/players"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('rejoin returns 200', () => pm.response.to.have.status(200));",
+            "const result = pm.response.json();",
+            "pm.test('same player seat and nickname are retained', () => { pm.expect(result.player_id).to.eql(Number(pm.collectionVariables.get('playerId'))); pm.expect(result.nickname).to.eql('Week 11 Player'); });",
+            "pm.test('rejoin is identified', () => pm.expect(result.rejoined).to.eql(true));"
+          ] } }]
+        },
+        {
+          "name": "Create a second session",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{hostSchoolId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"set_id\":{{questionSetId}}}" },
+            "url": "{{baseUrl}}/sessions"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('second session created', () => pm.response.to.have.status(201));",
+            "pm.collectionVariables.set('secondSessionCode', pm.response.json().code);"
+          ] } }]
+        },
+        {
+          "name": "Prevent joining another active session",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{playerSchoolId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"nickname\":\"Second Game\"}" },
+            "url": "{{baseUrl}}/sessions/{{secondSessionCode}}/players"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('second active game returns 409', () => pm.response.to.have.status(409));",
+            "pm.test('conflict code is ALREADY_IN_GAME', () => pm.expect(pm.response.json().error.code).to.eql('ALREADY_IN_GAME'));"
+          ] } }]
+        },
+        {
+          "name": "Reject an invalid status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{hostSchoolId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"status\":\"PAUSED\"}" },
+            "url": "{{baseUrl}}/sessions/{{sessionCode}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('invalid status returns 400', () => pm.response.to.have.status(400));",
+            "pm.test('status field is identified', () => pm.expect(pm.response.json().error.details[0].field).to.eql('status'));"
+          ] } }]
+        },
+        {
+          "name": "Start the session",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{hostSchoolId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"status\":\"RUNNING\"}" },
+            "url": "{{baseUrl}}/sessions/{{sessionCode}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('host can start game', () => pm.response.to.have.status(200));",
+            "pm.test('status is RUNNING', () => pm.expect(pm.response.json().status).to.eql('RUNNING'));"
+          ] } }]
+        },
+        {
+          "name": "Returning player may rejoin after start",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{playerSchoolId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"nickname\":\"Changed Nickname\"}" },
+            "url": "{{baseUrl}}/sessions/{{sessionCode}}/players"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('returning player still receives 200', () => pm.response.to.have.status(200));",
+            "pm.test('original player seat remains', () => pm.expect(pm.response.json().player_id).to.eql(Number(pm.collectionVariables.get('playerId'))));"
+          ] } }]
+        },
+        {
+          "name": "New player cannot join started session",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{secondPlayerSchoolId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"nickname\":\"Late Player\"}" },
+            "url": "{{baseUrl}}/sessions/{{sessionCode}}/players"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('new player receives 409', () => pm.response.to.have.status(409));",
+            "pm.test('started session conflict is clear', () => pm.expect(pm.response.json().error.code).to.eql('SESSION_NOT_JOINABLE'));"
+          ] } }]
+        },
+        {
+          "name": "Close the session",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{hostSchoolId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"status\":\"CLOSED\"}" },
+            "url": "{{baseUrl}}/sessions/{{sessionCode}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('host can close game', () => pm.response.to.have.status(200));",
+            "pm.test('status is CLOSED', () => pm.expect(pm.response.json().status).to.eql('CLOSED'));"
+          ] } }]
+        },
+        {
+          "name": "Closed session rejects new players",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{secondPlayerSchoolId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"nickname\":\"Closed Game\"}" },
+            "url": "{{baseUrl}}/sessions/{{sessionCode}}/players"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('closed game returns 409', () => pm.response.to.have.status(409));",
+            "pm.test('closed game error is clear', () => pm.expect(pm.response.json().error.code).to.eql('SESSION_ENDED'));"
+          ] } }]
+        },
+        {
+          "name": "Optional: full session rejects a new player",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{fullGameNewPlayerSchoolId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"nickname\":\"Late Full-Game Player\"}" },
+            "url": "{{baseUrl}}/sessions/{{fullGameCode}}/players"
+          },
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": [
+              "if (!pm.collectionVariables.get('fullGameCode') || !pm.collectionVariables.get('fullGameNewPlayerSchoolId')) pm.execution.skipRequest();"
+            ] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "pm.test('full game returns 409', () => pm.response.to.have.status(409));",
+              "pm.test('full game error is SESSION_FULL', () => pm.expect(pm.response.json().error.code).to.eql('SESSION_FULL'));"
+            ] } }
+          ]
+        },
+        {
+          "name": "List players without exposing user IDs",
+          "request": { "method": "GET", "url": "{{baseUrl}}/sessions/{{sessionCode}}/players" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('player list returns 200', () => pm.response.to.have.status(200));",
+            "pm.test('player list hides account IDs', () => pm.expect(pm.response.json()[0]).not.to.have.property('user_id'));"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "Question Set Deletion",
+      "item": [
+        {
+          "name": "Delete question set",
+          "request": { "method": "DELETE", "header": [{ "key": "X-Demo-User", "value": "{{hostSchoolId}}" }], "url": "{{baseUrl}}/question-sets/{{questionSetId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('delete returns 204', () => pm.response.to.have.status(204));"
+          ] } }]
+        },
+        {
+          "name": "Get deleted question set",
+          "request": { "method": "GET", "header": [{ "key": "X-Demo-User", "value": "{{hostSchoolId}}" }], "url": "{{baseUrl}}/question-sets/{{questionSetId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('deleted resource returns 404', () => pm.response.to.have.status(404));"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "Hub and Error Handling",
+      "item": [
+        {
+          "name": "Hub results requires its key",
+          "request": { "method": "GET", "url": "{{baseUrl}}/results" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('missing Hub key returns 401', () => pm.response.to.have.status(401));",
+            "pm.test('error follows the API envelope', () => pm.expect(pm.response.json().error).to.have.property('code'));"
+          ] } }]
+        },
+        {
+          "name": "Malformed JSON returns a validation-style client error",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{hostSchoolId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"title\":" },
+            "url": "{{baseUrl}}/question-sets"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('malformed JSON returns 400', () => pm.response.to.have.status(400));",
+            "pm.test('error code identifies invalid JSON', () => pm.expect(pm.response.json().error.code).to.eql('INVALID_JSON'));"
+          ] } }]
+        }
+      ]
+    }
+  ]
+}

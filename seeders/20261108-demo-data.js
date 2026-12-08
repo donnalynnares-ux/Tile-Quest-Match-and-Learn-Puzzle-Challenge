@@ -29,34 +29,32 @@ module.exports = {
     const sam = samRows[0];
     const jordan = jordanRows[0];
 
-    // Seed Puzzles
-    await queryInterface.bulkInsert(
-      'Puzzles',
-      [
-        {
-          level_id: level1.id,
-          required_pairs: 6,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-      ],
-      {}
+    const [puzzles] = await db.query(
+      'SELECT puzzle_id FROM "Puzzles" WHERE level_id = :levelId AND required_pairs = 6 LIMIT 1;',
+      { replacements: { levelId: level1.id } }
     );
+    if (!puzzles.length) {
+      await queryInterface.bulkInsert('Puzzles', [{
+        level_id: level1.id,
+        required_pairs: 6,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }], {});
+    }
 
-    // Seed Questions
-    await queryInterface.bulkInsert(
-      'Questions',
-      [
-        {
-          level_id: level1.id,
-          question_text: 'What is the title matching rule?',
-          answer: 'Match pairs',
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-      ],
-      {}
+    const [questions] = await db.query(
+      'SELECT question_id FROM "Questions" WHERE level_id = :levelId AND question_text = :question LIMIT 1;',
+      { replacements: { levelId: level1.id, question: 'What is the title matching rule?' } }
     );
+    if (!questions.length) {
+      await queryInterface.bulkInsert('Questions', [{
+        level_id: level1.id,
+        question_text: 'What is the title matching rule?',
+        answer: 'Match pairs',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }], {});
+    }
 
     // Seed GameProgress only for players that actually exist
     const gameProgresses = [];
@@ -88,8 +86,14 @@ module.exports = {
       });
     }
 
-    if (gameProgresses.length > 0) {
-      await queryInterface.bulkInsert('GameProgress', gameProgresses, {});
+    for (const progress of gameProgresses) {
+      const [existing] = await db.query(
+        'SELECT progress_id FROM "GameProgress" WHERE player_id = :playerId AND level_id = :levelId LIMIT 1;',
+        { replacements: { playerId: progress.player_id, levelId: progress.level_id } }
+      );
+      if (!existing.length) {
+        await queryInterface.bulkInsert('GameProgress', [progress], {});
+      }
     }
   },
 

@@ -10,7 +10,7 @@ const router = Router();
 
 router.post(
   '/',
-  requireUser,
+  requireUser(),
   requireRole('HOST', 'ADMIN'),
   rules.createRules,
   validate,
@@ -19,7 +19,7 @@ router.post(
 router.get('/:code', rules.codeParam, validate, sessionController.get);
 router.patch(
   '/:code',
-  requireUser,
+  requireUser(),
   requireRole('HOST', 'ADMIN'),
   rules.statusRules,
   validate,
@@ -27,7 +27,7 @@ router.patch(
 );
 
 // Nested routes for players inside a session
-router.post('/:code/players', requireUser, rules.joinRules, validate, playerController.join);
+router.post('/:code/players', requireUser(), rules.joinRules, validate, playerController.join);
 router.get('/:code/players', rules.codeParam, validate, playerController.list);
 
 module.exports = router;

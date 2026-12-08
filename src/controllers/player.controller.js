@@ -1,15 +1,21 @@
 const { matchedData } = require('express-validator');
 const playerService = require('../services/player.service');
 
+function toJson(player) {
+  return {
+    player_id: player.player_id,
+    nickname: player.nickname,
+    score: player.score,
+  };
+}
+
 async function join(req, res) {
   const { code } = matchedData(req, { locations: ['params'] });
   const { nickname } = matchedData(req, { locations: ['body'] });
   const { session, player, created } = await playerService.join(code, nickname, req.user);
 
   res.status(created ? 201 : 200).json({
-    player_id: player.player_id,
-    nickname: player.nickname,
-    score: player.score,
+    ...toJson(player),
     rejoined: !created,
     session: {
       code: session.join_pin,
@@ -21,7 +27,7 @@ async function join(req, res) {
 async function list(req, res) {
   const { code } = matchedData(req, { locations: ['params'] });
   const players = await playerService.listBySession(code);
-  res.status(200).json(players);
+  res.status(200).json(players.map(toJson));
 }
 
 module.exports = { join, list };

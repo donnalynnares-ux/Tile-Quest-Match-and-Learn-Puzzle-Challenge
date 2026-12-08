@@ -14,15 +14,26 @@ module.exports = {
     const cols = await queryInterface.describeTable(targetTable);
 
     if (cols.school_id) {
+      const [existing] = await queryInterface.sequelize.query(
+        `SELECT user_id FROM "${targetTable}" WHERE school_id = :schoolId LIMIT 1`,
+        { replacements: { schoolId: 'S002' } }
+      );
+      if (existing.length) return;
+
       await queryInterface.bulkInsert(targetTable, [{
         school_id: 'S002',
         full_name: 'Demo Player',
         email: 'demo.player@example.com',
         role: 'PLAYER',
-        createdAt: new Date(),
-        updatedAt: new Date()
+        created_at: new Date(),
       }], {});
     } else {
+      const [existing] = await queryInterface.sequelize.query(
+        `SELECT player_id FROM "${targetTable}" WHERE player_name = :name LIMIT 1`,
+        { replacements: { name: 'Demo_Player' } }
+      );
+      if (existing.length) return;
+
       await queryInterface.bulkInsert(targetTable, [{
         player_name: 'Demo_Player',
         ...(cols.email ? { email: 'demo.player@example.com' } : {}),

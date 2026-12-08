@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const sessionRepository = require('../repositories/session.repository');
 const questionSetRepository = require('../repositories/question-set.repository');
 const { notFound, forbidden, conflict } = require('../errors/app-error');
@@ -10,11 +11,11 @@ const NEXT_STATUS = {
 };
 
 function randomCode() {
-  return String(Math.floor(100000 + Math.random() * 900000));
+  return String(crypto.randomInt(100000, 1000000));
 }
 
-async function findOrFail(code) {
-  const session = await sessionRepository.findByCode(code);
+async function findOrFail(code, options = {}) {
+  const session = await sessionRepository.findByCode(code, options);
   if (!session) {
     throw notFound('SESSION_NOT_FOUND', `No session found with code ${code}.`);
   }
@@ -50,7 +51,7 @@ async function create(questionSetId, user) {
     }
   }
 
-  throw new Error('Could not find a free join code after 5 attempts.');
+  throw conflict('JOIN_CODE_UNAVAILABLE', 'A unique game joining code could not be generated. Try again.');
 }
 
 async function get(code) {
@@ -58,24 +59,30 @@ async function get(code) {
 }
 
 async function changeStatus(code, status, user) {
-  const session = await findOrFail(code);
+  return sessionRepository.withTransaction(async (transaction) => {
+    const session = await findOrFail(code, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
 
-  if (session.host_id !== user.user_id && user.role !== 'ADMIN') {
-    throw forbidden('This game belongs to another host.');
-  }
+    if (session.host_id !== user.user_id && user.role !== 'ADMIN') {
+      throw forbidden('This game belongs to another host.');
+    }
 
-  if (!NEXT_STATUS[session.status].includes(status)) {
-    throw conflict(
-      'INVALID_STATUS_CHANGE',
-      `A ${session.status} game cannot become ${status}.`
-    );
-  }
+    const allowedStatuses = NEXT_STATUS[session.status] || [];
+    if (!allowedStatuses.includes(status)) {
+      throw conflict(
+        'INVALID_STATUS_CHANGE',
+        `A ${session.status} game cannot become ${status}.`
+      );
+    }
 
-  const changes = { status };
-  if (status === 'RUNNING') changes.started_at = new Date();
-  if (status === 'CLOSED') changes.ended_at = new Date();
+    const changes = { status };
+    if (status === 'RUNNING') changes.started_at = new Date();
+    if (status === 'CLOSED') changes.ended_at = new Date();
 
-  return sessionRepository.update(session, changes);
+    return sessionRepository.update(session, changes, { transaction });
+  });
 }
 
 module.exports = { findOrFail, create, get, changeStatus };

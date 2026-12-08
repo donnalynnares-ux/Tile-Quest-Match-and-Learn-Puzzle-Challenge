@@ -2,12 +2,15 @@
 
 require('dotenv').config();
 
+const port = Number(process.env.DB_PORT || 5432);
+
 module.exports = {
   development: {
     username: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
     host: process.env.DB_HOST,
+    port,
     dialect: 'postgres',
     logging: console.log,
   },
@@ -16,6 +19,7 @@ module.exports = {
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
     host: process.env.DB_HOST,
+    port,
     dialect: 'postgres',
     logging: false,
   },
@@ -24,6 +28,7 @@ module.exports = {
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
     host: process.env.DB_HOST,
+    port,
     dialect: 'postgres',
     logging: false,
   },

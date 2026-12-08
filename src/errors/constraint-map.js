@@ -10,4 +10,35 @@
 //   },
 //
 // A constraint that is not listed here still answers 409, with the code CONFLICT.
-module.exports = {};
+module.exports = {
+  users_school_id_key: {
+    status: 409,
+    code: 'DUPLICATE_SCHOOL_ID',
+    message: 'That school ID is already registered.',
+  },
+  users_email_key: {
+    status: 409,
+    code: 'DUPLICATE_EMAIL',
+    message: 'That email address is already registered.',
+  },
+  game_sessions_join_pin_key: {
+    status: 409,
+    code: 'JOIN_CODE_TAKEN',
+    message: 'That game joining code is already in use. Try again.',
+  },
+  uq_one_seat: {
+    status: 409,
+    code: 'ALREADY_JOINED',
+    message: 'This player already has a seat in that game.',
+  },
+  players_session_id_fkey: {
+    status: 409,
+    code: 'INVALID_SESSION',
+    message: 'The requested game session is no longer available.',
+  },
+  players_user_id_fkey: {
+    status: 409,
+    code: 'INVALID_PLAYER',
+    message: 'The player account is no longer available.',
+  },
+};

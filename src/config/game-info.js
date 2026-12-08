@@ -3,8 +3,8 @@
 const pkg = require('../../package.json');
 
 module.exports = {
-  slug: 'Tile-Quest-Match-and-Learn-Puzzle-Challenge',            // your group's game, lower case with hyphens, for example shelf-climb
-  name: 'Tile-Quest-Match-and-Learn-Puzzle-Challenge',            // the name players will see
+  slug: 'tile-quest-match-and-learn-puzzle-challenge',
+  name: 'Tile Quest Match and Learn Puzzle Challenge',
   team: 'Group 4 (3-1)',            // your group's name and section, for example Bookworms (3-1)
   developer: 'donnalynnares-ux',       // YOUR GitHub username: this build is yours
   description: 'Tile Quest: Match and Learn- Puzzle Challenge is an educational game where players match the required tiles, complete puzzles, and answer quizzes to pass and each level. Players earn points and advance to higher levels while improving their memory, focus, and knowledge.',     // one sentence about how the game is played
