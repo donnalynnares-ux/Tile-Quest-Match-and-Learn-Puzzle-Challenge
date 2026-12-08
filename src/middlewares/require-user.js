@@ -1,20 +1,15 @@
-﻿'use strict';
-
+// Guards a route.
+//   requireUser()                 any known account
+//   requireUser('HOST', 'ADMIN')  only these roles
 const { unauthorized, forbidden } = require('../errors/app-error');
 
-function requireUser(...allowedRoles) {
-  const normalized = allowedRoles.flat().map((role) => String(role).toUpperCase());
-
-  return function userGuard(req, res, next) {
-    if (!req.user) {
-      return next(unauthorized('Authentication required.', 'AUTH_REQUIRED'));
+function requireUser(...roles) {
+  return function guard(req, res, next) {
+    if (!req.user) throw unauthorized();
+    if (roles.length > 0 && !roles.includes(req.user.role)) {
+      throw forbidden(`Only these roles may do this: ${roles.join(', ')}.`);
     }
-
-    if (normalized.length && !normalized.includes(String(req.user.role).toUpperCase())) {
-      return next(forbidden('You do not have permission to perform this action.'));
-    }
-
-    return next();
+    next();
   };
 }
 
