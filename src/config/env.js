@@ -1,9 +1,20 @@
 // Loads .env once and fails fast when a required key is missing.
 require('dotenv').config({ quiet: true });
 
-const REQUIRED = ['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'HUB_API_KEY', 'JWT_SECRET', 'JWT_EXPIRES_IN', 'CORS_ORIGINS'];
+const REQUIRED = ['HUB_API_KEY', 'JWT_SECRET', 'JWT_EXPIRES_IN', 'CORS_ORIGINS'];
+const DATABASE_REQUIRED = ['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASSWORD'];
 const missing = REQUIRED.filter((key) => !process.env[key]);
+if (process.env.NODE_ENV === 'test' && process.env.DATABASE_URL) {
+  throw new Error('DATABASE_URL cannot be used in test mode; configure a disposable DB_* database.');
+}
+if (!process.env.DATABASE_URL) {
+  missing.push(...DATABASE_REQUIRED.filter((key) => !process.env[key]));
+}
 const corsOrigins = (process.env.CORS_ORIGINS || '').split(',').map((origin) => origin.trim()).filter(Boolean);
+
+if (process.env.DB_SSL && !['true', 'false'].includes(process.env.DB_SSL.toLowerCase())) {
+  throw new Error('DB_SSL must be set to true or false.');
+}
 
 if (missing.length > 0 || corsOrigins.length === 0) {
   throw new Error(
@@ -27,6 +38,8 @@ module.exports = {
     expiresIn: process.env.JWT_EXPIRES_IN,
   },
   db: {
+    url: process.env.DATABASE_URL || null,
+    ssl: process.env.DB_SSL?.toLowerCase() === 'true',
     host: process.env.DB_HOST,
     port: Number(process.env.DB_PORT),
     name: process.env.DB_NAME,
