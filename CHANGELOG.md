@@ -8,8 +8,10 @@ All notable changes, newest first.
 ## [x.y.z] (Week 14): [Your summary]
 - [Your change]
 
-## [x.y.z] (Week 13): [Your summary]
-- [Your change]
+## 1.2.0 (Week 13): A more useful question bank
+- Added paginated question-set lists with search and safe sorting.
+- Added nested question and choice management, including checks that each question has exactly one correct choice.
+- Added PNG and JPEG cover uploads with a 1 MB size limit and server-generated filenames.
 
 ## 1.1.0 (Week 12): Accounts and secure logins
 - Added registration and login with bcrypt-protected passwords and signed JWTs.
