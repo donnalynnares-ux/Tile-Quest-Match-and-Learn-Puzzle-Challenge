@@ -16,6 +16,15 @@ One entry per milestone, written the week you did it. Newest at the bottom.
 - What I would explain to a classmate: Authentication identifies the caller; authorization decides what that caller may do. A valid login does not automatically grant access to every role-protected route.
 
 ## M2 · The question bank
+- Dates worked: 2026-12-17 · Time spent: [add the hours]
+- Goal: Add pagination, nested question and choice content, and safe picture uploads to the question-bank API.
+- What I built: Offset pagination with the shared `{ data, meta }` envelope; allow-listed sorting and search; nested question CRUD under question sets; Sequelize choice records with exactly one correct choice; transactions for question-and-choice writes; and a PNG/JPEG cover upload route with server-generated filenames.
+- Evidence: [add the pull request link] · [add commit hashes]
+- Problem I hit: The initial create response retained stale choice associations, and nested pagination counted joined choices as duplicate questions.
+- How I solved it: Reloaded questions with their choice association after transaction writes and enabled distinct counting for eager-loaded choice lists.
+- Decision and trade-off: Question text and choices are validated as JSON, while cover files remain multipart uploads. Files are capped at 1 MB and only PNG/JPEG types are accepted.
+- Changes to my design set: Added `choices` and `question_sets.cover_url`, plus nested `/question-sets/:id/questions` routes and `POST /question-sets/:id/cover`.
+- What I would explain to a classmate: Pagination protects list endpoints from large responses, and nested transactions keep a question and all of its choices consistent even if a database write fails.
 
 ## M3 · Gameplay
 
