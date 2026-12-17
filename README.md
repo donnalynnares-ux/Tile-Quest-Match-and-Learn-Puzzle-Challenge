@@ -55,6 +55,8 @@ npm run dev
 | DB_NAME | your_game_slug | Database name: your game slug, with underscores |
 | DB_USER | postgres | Database user |
 | DB_PASSWORD | (your own) | Database password. Never commit this. |
+| DATABASE_URL | (unset locally) | Optional PostgreSQL connection URL; when set, it replaces the five `DB_*` connection settings. |
+| DB_SSL | false | Set to `true` when the PostgreSQL provider requires SSL. |
 | HUB_API_KEY | dev-hub-key | Key the Library Game Hub sends to read results. The library gives the real one at deployment. |
 | JWT_SECRET | (random, 64+ characters) | Secret used to sign login tokens. Keep it private and rotate it deliberately. |
 | JWT_EXPIRES_IN | 1h | How long a login token remains valid. |
@@ -127,3 +129,18 @@ The API uses `users`, `question_sets`, `questions`, `choices`, `game_sessions`, 
 | npm run check | Runs the same automatic check that GitHub runs after every push |
 
 `npm run check` rebuilds its configured database from scratch. Point `DB_NAME` at a disposable database before running it if you need to preserve local data.
+Tests reject `DATABASE_URL` in test mode to avoid rebuilding a hosted database; use a disposable local `DB_*` database for tests.
+
+## Render deployment preparation
+
+The Render Blueprint is in `render.yaml`. It creates a web service named
+`tile-quest-donnalynnares` and a PostgreSQL database named
+`tile-quest-donnalynnares-db`. The service uses Render's `DATABASE_URL`, runs
+pending migrations, creates the first admin account if its settings are
+provided, and then starts the API.
+
+Set `HUB_API_KEY`, `CORS_ORIGINS`, `ADMIN_SCHOOL_ID`, and `ADMIN_PASSWORD` in
+Render's environment settings; these values are intentionally not stored in the
+Blueprint. Render generates `JWT_SECRET`. Do not use the local demo credentials
+or commit production secrets. Set `DB_SSL=true` only when the database provider
+requires SSL.
