@@ -166,3 +166,18 @@ token for protected routes. The Swagger document defines the common error
 response shape and server-timed answer rules.
 
 Live API: https://tile-quest-donnalynnares.onrender.com/api/v1
+
+## SE1 portfolio
+
+The portfolio describes the backend as it is built today:
+
+- [Technical specification](docs/technical-spec.md): architecture, data, security, quality, and design decisions.
+- [Data dictionary](docs/data-dictionary.md): tables, columns, and database rules.
+- [API reference](docs/api-reference.md): generated list of endpoints and responses.
+- [User guide](docs/user-guide.md): steps for players, hosts, admins, and the Library Game Hub.
+- [SE2 handoff](docs/se2-handoff.md): live connection details, screens, and the frontend backlog.
+- [Changelog](CHANGELOG.md) and [development journey](docs/development-journey.md): milestone history and reflections.
+
+After applying database migrations, refresh the generated references with
+`npm run docs:dictionary` and `npm run docs:api`.
+The six files in `docs/diagrams/` are maintained separately.

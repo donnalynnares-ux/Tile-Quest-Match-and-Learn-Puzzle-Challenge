@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Tile Quest Match and Learn Puzzle Challenge API
-  version: 1.0.0
+  version: 1.3.0
   description: >
     Tile Quest is a library learning game where hosts create question-set sessions,
     players join with a nickname, and the server times answers and calculates scores.
