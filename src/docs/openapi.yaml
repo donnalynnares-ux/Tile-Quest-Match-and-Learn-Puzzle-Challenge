@@ -3,7 +3,7 @@
 # (the check needs at least 15 operations, each with a summary and its responses).
 openapi: 3.0.3
 info:
-  title: CHANGE_ME Your Game API
+  title: Tile Quest Match and Learn Puzzle Challenge API
   version: 1.0.0
   description: >
     CHANGE_ME: one paragraph about your game. Implements Hub Contract v1.3. Every error answers { "error": { "code",
@@ -20,6 +20,8 @@ tags:
   - name: Hub Contract
     description: The endpoints every game provides to the Library Game Hub
   - name: Accounts
+  - name: Gameplay
+    description: Server-timed sessions, answers, and scores
 components:
   securitySchemes:
     bearerAuth:
@@ -580,3 +582,215 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "413":
           description: The file exceeds 1 MB
+  /sessions:
+    post:
+      tags:
+        - Gameplay
+      summary: Create a game session from a question set
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [set_id]
+              properties:
+                set_id:
+                  type: integer
+                  minimum: 1
+      responses:
+        "201":
+          description: Created session with a join code
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /sessions/{code}:
+    patch:
+      tags:
+        - Gameplay
+      summary: Start or close a game, or advance exactly one question
+      description: Starting sets current_position to 1 and starts the server-side timer. Advancing may only select the next question.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]{5}$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [status]
+                  properties:
+                    status:
+                      type: string
+                      enum: [RUNNING, CLOSED]
+                - type: object
+                  required: [current_position]
+                  properties:
+                    current_position:
+                      type: integer
+                      minimum: 1
+      responses:
+        "200":
+          description: Updated game session
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /sessions/{code}/players:
+    post:
+      tags:
+        - Gameplay
+      summary: Join a session or return to an existing seat
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]{5}$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nickname]
+              properties:
+                nickname:
+                  type: string
+                  minLength: 2
+                  maxLength: 24
+      responses:
+        "201":
+          description: Joined the session
+        "200":
+          description: Returned to an existing seat
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /sessions/{code}/question:
+    get:
+      tags:
+        - Gameplay
+      summary: Read the current question and choices without correctness data
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]{5}$"
+      responses:
+        "200":
+          description: Current question (no answer or is_correct fields)
+          content:
+            application/json:
+              example:
+                question_id: 42
+                current_position: 1
+                question_text: Which tile belongs in the pair?
+                limit_seconds: 20
+                choices:
+                  - choice_id: 101
+                    choice_text: Matching tiles
+                  - choice_id: 102
+                    choice_text: Random tiles
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /sessions/{code}/answers:
+    post:
+      tags:
+        - Gameplay
+      summary: Submit one answer for the current question
+      description: The request accepts only question_id and choice_id. The server measures elapsed time and calculates points; each player may answer each question once.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]{5}$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question_id, choice_id]
+              additionalProperties: false
+              properties:
+                question_id:
+                  type: integer
+                  minimum: 1
+                choice_id:
+                  type: integer
+                  minimum: 1
+      responses:
+        "201":
+          description: Answer recorded with server-calculated correctness and points
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /sessions/{code}/leaderboard:
+    get:
+      tags:
+        - Gameplay
+      summary: List the highest-scoring players with shared ranks for ties
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]{5}$"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+      responses:
+        "200":
+          description: Ranked players
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
