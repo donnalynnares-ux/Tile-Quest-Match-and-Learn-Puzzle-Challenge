@@ -49,6 +49,15 @@ One entry per milestone, written the week you did it. Newest at the bottom.
 - What I would explain to a classmate: Unit tests quickly check one rule at a time; HTTP tests verify that middleware, validation, controllers, services, repositories, and the test database work together. Naming a separate test database prevents the test setup from wiping the data used by the app.
 
 ## M5 · API documentation and deployment
+- Dates worked: 2026-12-17 · Time spent: 1 hour
+- Goal: Publish a complete OpenAPI 3 description and browser-readable Swagger UI for the Tile Quest API.
+- What I built: Mounted the documentation routes under `/api/v1`, served `src/docs/openapi.yaml` as `/openapi.json`, and served interactive Swagger UI at `/docs/`. Replaced starter placeholders and documented the Hub Contract, accounts, question bank, sessions, player seating, gameplay, answer scoring, and leaderboard operations.
+- Evidence: The documentation HTTP test checks the OpenAPI 3 document and Swagger UI. The README names the live Render API and provides links to both documentation endpoints.
+- Problem I hit: The starter specification was incomplete and included placeholder game values and one old example service name. It did not cover all of the question-set, session, and player routes, and the documentation router was not mounted.
+- How I solved it: Mounted the router before authentication middleware, replaced placeholders with Tile Quest values, and expanded the YAML paths and components for every implemented route.
+- Decision and trade-off: OpenAPI remains a hand-maintained source in `src/docs/openapi.yaml`, with Swagger UI generated from that file at startup. This keeps the contract readable and usable without changing runtime route behavior. The document describes request and response shapes but does not duplicate the implementation logic for every internal service.
+- Changes to my design set: Added public documentation endpoints to the API, a browser authorization flow for JWT bearer tokens, and one consistent contract for Hub consumers and student developers.
+- What I would explain to a classmate: OpenAPI is the API's written contract. Swagger UI turns that contract into a page where requests can be understood and tried, while the JSON endpoint lets tools and the Hub validate or generate clients from the same description.
 
 ## M6 · The SE1 portfolio and the release
 
