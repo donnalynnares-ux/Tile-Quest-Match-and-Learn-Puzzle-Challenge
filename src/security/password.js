@@ -11,7 +11,7 @@ function hash(password) {
 // A hash of a random string. Comparing against it when the account does not exist
 // takes as long as a real comparison, so the response time does not reveal
 // which school IDs have accounts.
-const DUMMY_HASH = '$2b$10$CwTycUXWue0Thq9StjUM0uJ8.Ii4yWnZb1wB6bS2yGmV5r7Qe4W1a';
+const DUMMY_HASH = '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
 
 async function matches(password, passwordHash) {
   const ok = await bcrypt.compare(password, passwordHash || DUMMY_HASH);

@@ -16,14 +16,14 @@ async function currentUser(req, res, next) {
     return next();
   }
 
-  const [scheme, value] = header.split(' ');
-  if (scheme !== 'Bearer' || !value) {
+  const match = header.match(/^Bearer\s+(\S+)$/i);
+  if (!match) {
     throw unauthorized('Send the header as: Authorization: Bearer <token>.', 'INVALID_TOKEN');
   }
 
   let payload;
   try {
-    payload = token.verify(value);
+    payload = token.verify(match[1]);
   } catch (error) {
     const message = error.name === 'TokenExpiredError'
       ? 'Your login has expired. Log in again.'
@@ -31,7 +31,11 @@ async function currentUser(req, res, next) {
     throw unauthorized(message, 'INVALID_TOKEN');
   }
 
-  const account = await userRepository.findById(Number(payload.sub));
+  const userId = Number(payload.sub);
+  if (!Number.isSafeInteger(userId) || userId < 1) {
+    throw unauthorized('This token is not valid. Log in again.', 'INVALID_TOKEN');
+  }
+  const account = await userRepository.findById(userId);
   if (!account) throw unauthorized('This account no longer exists.', 'INVALID_TOKEN');
 
   req.account = account;                 // the full account, for GET /auth/me
