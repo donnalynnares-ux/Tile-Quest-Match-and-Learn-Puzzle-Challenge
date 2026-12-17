@@ -39,14 +39,14 @@ One entry per milestone, written the week you did it. Newest at the bottom.
 
 ## M4 · Automated tests and server preparation
 - Dates worked: 2026-12-17 · Time spent: 1 hour
-- Goal: Prepare the API for a hosted production server before adding the automated test suite.
-- What I built: Added support for a hosted PostgreSQL `DATABASE_URL` and optional SSL, while keeping local `DB_*` settings. Configured production proxy trust, Helmet security headers, and CORS for listed browser origins and requests without an `Origin` header. Added a Render start command that runs migrations, creates the first admin when dashboard credentials are set, and starts the API. Named the Render service and database `tile-quest-donnalynnares`.
-- Evidence: No pull request or commits yet; this preparation remains uncommitted as requested.
-- Problem I hit: Render supplies a PostgreSQL connection URL, but the API and migration configuration expected separate host, port, database, user, and password values.
-- How I solved it: Made both the running API and Sequelize CLI use `DATABASE_URL` when it is present, and kept the existing separate settings for local use. A fresh, disposable database rehearsal verified migrations, health, CORS, security headers, and admin login.
-- Decision and trade-off: Proxy trust is enabled only in production. Secrets stay in Render's environment settings, not in the Blueprint. Test mode refuses `DATABASE_URL` so a test database rebuild cannot target a hosted database. Automated test-suite work is intentionally deferred to the later `feature/tests` branch.
-- Changes to my design set: Add the production connection URL and optional SSL settings, use Render-managed environment values, and run migrations and optional admin creation before the server starts.
-- What I would explain to a classmate: A deployment needs more than a start command: it must connect securely to its database, prepare the schema, protect the first admin password, and report health before users rely on it.
+- Goal: Prepare the API for a hosted production server and verify its behavior with isolated automated unit and HTTP tests.
+- What I built: Added support for a hosted PostgreSQL `DATABASE_URL` and optional SSL, while keeping local `DB_*` settings. Configured production proxy trust, Helmet security headers, and CORS for listed browser origins and requests without an `Origin` header. Added a Render start command that runs migrations, creates the first admin when dashboard credentials are set, and starts the API. Named the Render service and database `tile-quest-donnalynnares`. Configured Jest, isolated test runs to `<DB_NAME>_test`, and added unit and API coverage for gameplay, authentication, question choices, error responses, and CORS.
+- Evidence: `npm test` and `npm run test:coverage` pass: 14 suites, 69 tests, and 88.82% line coverage. The test-suite changes remain unstaged and uncommitted as requested.
+- Problem I hit: Render supplies a PostgreSQL connection URL, while the API and migration configuration expected separate connection settings. The test setup also needed a firm boundary so a test run could not rebuild a local or hosted application database.
+- How I solved it: Made the API and Sequelize CLI use `DATABASE_URL` in production and retain local `DB_*` settings. Test mode derives a separate `_test` database name, refuses `DATABASE_URL`, and only rebuilds that isolated database. A disposable production rehearsal also verified migrations, health, CORS, security headers, and admin login.
+- Decision and trade-off: Proxy trust is enabled only in production. Secrets stay in Render's environment settings, not in the Blueprint. Unit tests mock repositories for precise rule checks; HTTP tests exercise the real app and test database. Coverage is required to remain above 60% of lines.
+- Changes to my design set: Add the production connection URL and optional SSL settings, use Render-managed environment values, run migrations and optional admin creation before the server starts, and isolate automated tests in a dedicated database.
+- What I would explain to a classmate: Unit tests quickly check one rule at a time; HTTP tests verify that middleware, validation, controllers, services, repositories, and the test database work together. Naming a separate test database prevents the test setup from wiping the data used by the app.
 
 ## M5 · API documentation and deployment
 

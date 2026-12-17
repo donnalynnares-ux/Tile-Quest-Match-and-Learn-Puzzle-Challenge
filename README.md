@@ -126,10 +126,19 @@ The API uses `users`, `question_sets`, `questions`, `choices`, `game_sessions`, 
 | npm run db:check | Counts the rows in every table |
 | npm run db:reset | Empties the database, rebuilds every table and reloads the seed data |
 | npm test | Runs the Jest and Supertest suites |
+| npm run test:coverage | Runs the Jest and Supertest suites and reports line coverage |
 | npm run check | Runs the same automatic check that GitHub runs after every push |
 
 `npm run check` rebuilds its configured database from scratch. Point `DB_NAME` at a disposable database before running it if you need to preserve local data.
 Tests reject `DATABASE_URL` in test mode to avoid rebuilding a hosted database; use a disposable local `DB_*` database for tests.
+
+## Automated tests
+
+`npm test` runs the unit and HTTP tests serially. `npm run test:coverage` also
+reports coverage and enforces at least 60% line coverage. Jest creates or
+rebuilds `<DB_NAME>_test` from migrations and seed data before a run; it never
+uses the local database named by `DB_NAME` directly. Keep `DB_*` pointed at a
+local PostgreSQL instance and do not set `DATABASE_URL` in test mode.
 
 ## Render deployment preparation
 
