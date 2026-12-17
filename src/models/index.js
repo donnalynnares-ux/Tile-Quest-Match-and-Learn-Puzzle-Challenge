@@ -17,6 +17,7 @@ const Question = require('./question')(sequelize, DataTypes);
 const Choice = require('./choice')(sequelize, DataTypes);
 const GameSession = require('./game-session')(sequelize, DataTypes);
 const Player = require('./player')(sequelize, DataTypes);
+const Answer = require('./answer')(sequelize, DataTypes);
 
 User.hasMany(QuestionSet, { foreignKey: 'host_id' });
 QuestionSet.belongsTo(User, { foreignKey: 'host_id', as: 'host' });
@@ -24,5 +25,9 @@ QuestionSet.hasMany(Question, { foreignKey: 'set_id', as: 'questions' });
 Question.belongsTo(QuestionSet, { foreignKey: 'set_id', as: 'questionSet' });
 Question.hasMany(Choice, { foreignKey: 'question_id', as: 'choices' });
 Choice.belongsTo(Question, { foreignKey: 'question_id', as: 'question' });
+Player.hasMany(Answer, { foreignKey: 'player_id', as: 'answers' });
+Answer.belongsTo(Player, { foreignKey: 'player_id', as: 'player' });
+Question.hasMany(Answer, { foreignKey: 'question_id', as: 'answers' });
+Answer.belongsTo(Question, { foreignKey: 'question_id', as: 'question' });
 
-module.exports = { sequelize, Sequelize, DataTypes, User, QuestionSet, Question, Choice, GameSession, Player };
+module.exports = { sequelize, Sequelize, DataTypes, User, QuestionSet, Question, Choice, GameSession, Player, Answer };
