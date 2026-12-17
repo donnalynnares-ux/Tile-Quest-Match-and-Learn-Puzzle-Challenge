@@ -21,4 +21,9 @@ module.exports = {
     code: 'EMAIL_TAKEN',
     message: 'That email address is already registered.',
   },
+  uq_player_question_answer: {
+    status: 409,
+    code: 'QUESTION_ALREADY_ANSWERED',
+    message: 'You have already answered this question.',
+  },
 };
