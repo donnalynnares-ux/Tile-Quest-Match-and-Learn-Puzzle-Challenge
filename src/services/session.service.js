@@ -47,7 +47,7 @@ async function get(code) {
 
 async function changeStatus(code, status, user) {
   const session = await findOrFail(code);
-  if (session.host_id !== user.user_id && user.role === 'ADMIN') {
+  if (session.host_id !== user.user_id && user.role !== 'ADMIN') {
     throw forbidden('This game belongs to another host.');
   }
   if (!NEXT_STATUS[session.status].includes(status)) {

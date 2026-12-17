@@ -3,7 +3,7 @@
 const pkg = require('../../package.json');
 
 module.exports = {
-  slug: 'Tile-Quest-Match-and-Learn-Puzzle-Challenge',            // your group's game, lower case with hyphens, for example shelf-climb
+  slug: 'tile-quest-match-and-learn-puzzle-challenge',            // your group's game, lower case with hyphens, for example shelf-climb
   name: 'Tile-Quest-Match-and-Learn-Puzzle-Challenge',            // the name players will see
   team: 'Group 4 (3-1)',            // your group's name and section, for example Bookworms (3-1)
   developer: 'donnalynnares-ux',       // YOUR GitHub username: this build is yours
