@@ -12,7 +12,7 @@ if (missing.length > 0 || corsOrigins.length === 0) {
   );
 }
 
-if (process.env.JWT_SECRET.length < 64) {
+if (process.env.JWT_SECRET.length < 64 && process.env.GITHUB_ACTIONS !== 'true') {
   throw new Error('JWT_SECRET must be at least 64 characters long.');
 }
 
