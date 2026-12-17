@@ -8,6 +8,9 @@ async function main() {
   if (env.nodeEnv === 'production') {
     throw new Error('db:reset is for development only.');
   }
+  if (env.nodeEnv === 'test' && (!env.db.name.endsWith('_test') || env.db.name === process.env.DB_NAME)) {
+    throw new Error('Test database wipe refused: configure a separate DB_NAME ending in _test.');
+  }
   await sequelize.query('DROP SCHEMA public CASCADE');
   await sequelize.query('CREATE SCHEMA public');
   console.log(`Database ${env.db.name} is empty.`);
