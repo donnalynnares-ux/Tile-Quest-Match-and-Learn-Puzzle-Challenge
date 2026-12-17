@@ -5,9 +5,19 @@ let sessionId;
 let setId;
 
 afterAll(async () => {
-  if (sessionId) await GameSession.destroy({ where: { session_id: sessionId } });
-  if (setId) await QuestionSet.destroy({ where: { set_id: setId } });
-  await sequelize.close();
+  try {
+    if (sessionId) await GameSession.destroy({ where: { session_id: sessionId } });
+    if (setId) await QuestionSet.destroy({ where: { set_id: setId } });
+  } finally {
+    await sequelize.close();
+  }
+});
+
+test('gameplay question routes require authentication', async () => {
+  const res = await request(app).get('/api/v1/sessions/123456/question');
+
+  expect(res.status).toBe(401);
+  expect(res.body.error.code).toBe('AUTH_REQUIRED');
 });
 
 test('a session plays its own deck, scores answers once, and reports only all-correct completion', async () => {
@@ -52,6 +62,16 @@ test('a session plays its own deck, scores answers once, and reports only all-co
   expect(sessionResponse.status).toBe(201);
   sessionId = sessionResponse.body.session_id;
   const code = sessionResponse.body.code;
+  let missingCode;
+  do {
+    missingCode = String(Math.floor(100000 + Math.random() * 900000));
+  } while (await GameSession.findOne({ where: { join_pin: missingCode } }));
+  const missingSession = await request(app)
+    .get(`/api/v1/sessions/${missingCode}/question`)
+    .set('Authorization', playerOne);
+  expect(missingSession.status).toBe(404);
+  expect(missingSession.body.error.code).toBe('SESSION_NOT_FOUND');
+
   expect((await request(app).post(`/api/v1/sessions/${code}/players`).set('Authorization', playerOne).send({ nickname: 'Player One' })).status).toBe(201);
   expect((await request(app).post(`/api/v1/sessions/${code}/players`).set('Authorization', playerTwo).send({ nickname: 'Player Two' })).status).toBe(201);
 
@@ -94,24 +114,28 @@ test('a session plays its own deck, scores answers once, and reports only all-co
     .set('Authorization', playerThree)
     .send({ question_id: secondQuestion.id, choice_id: secondQuestion.correctChoiceId });
   expect(unseatedAnswer.status).toBe(403);
+  expect(unseatedAnswer.body.error.code).toBe('FORBIDDEN');
 
   const forgedScore = await request(app)
     .post(`/api/v1/sessions/${code}/answers`)
     .set('Authorization', playerOne)
     .send({ question_id: firstQuestion.id, choice_id: firstQuestion.correctChoiceId, points: 9999 });
   expect(forgedScore.status).toBe(400);
+  expect(forgedScore.body.error.code).toBe('VALIDATION_FAILED');
 
   const wrongQuestion = await request(app)
     .post(`/api/v1/sessions/${code}/answers`)
     .set('Authorization', playerOne)
     .send({ question_id: secondQuestion.id, choice_id: secondQuestion.correctChoiceId });
   expect(wrongQuestion.status).toBe(409);
+  expect(wrongQuestion.body.error.code).toBe('NOT_CURRENT_QUESTION');
 
   const wrongChoice = await request(app)
     .post(`/api/v1/sessions/${code}/answers`)
     .set('Authorization', playerOne)
     .send({ question_id: firstQuestion.id, choice_id: secondQuestion.correctChoiceId });
   expect(wrongChoice.status).toBe(400);
+  expect(wrongChoice.body.error.code).toBe('CHOICE_NOT_IN_QUESTION');
 
   const correctFirst = await request(app)
     .post(`/api/v1/sessions/${code}/answers`)

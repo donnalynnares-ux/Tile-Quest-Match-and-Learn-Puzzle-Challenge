@@ -92,6 +92,7 @@ test.each([
   const res = await request(app).post('/api/v1/auth/register').send(body);
 
   expect(res.status).toBe(400);
+  expect(res.body.error.code).toBe('VALIDATION_FAILED');
   expect(authService.register).not.toHaveBeenCalled();
 });
 
@@ -114,6 +115,7 @@ test.each([
   const res = await request(app).post('/api/v1/auth/login').send(body);
 
   expect(res.status).toBe(400);
+  expect(res.body.error.code).toBe('VALIDATION_FAILED');
   expect(authService.login).not.toHaveBeenCalled();
 });
 
@@ -136,18 +138,21 @@ test.each([
 
   const res = await call;
   expect(res.status).toBe(401);
+  expect(res.body.error.code).toBe(header ? 'INVALID_TOKEN' : 'AUTH_REQUIRED');
 });
 
 test('GET /auth/me rejects the old demo-user header', async () => {
   const res = await request(app).get('/api/v1/auth/me').set('X-Demo-User', '2099-0001');
 
   expect(res.status).toBe(401);
+  expect(res.body.error.code).toBe('AUTH_REQUIRED');
 });
 
 test('a PLAYER cannot list accounts', async () => {
   const res = await request(app).get('/api/v1/users').set('Authorization', authHeader(accounts[2]));
 
   expect(res.status).toBe(403);
+  expect(res.body.error.code).toBe('FORBIDDEN');
   expect(userService.list).not.toHaveBeenCalled();
 });
 
@@ -156,6 +161,7 @@ test('GET /users uses the current database role instead of the token role', asyn
   const res = await request(app).get('/api/v1/users').set('Authorization', authHeader(accounts[1]));
 
   expect(res.status).toBe(403);
+  expect(res.body.error.code).toBe('FORBIDDEN');
   expect(userService.list).not.toHaveBeenCalled();
 });
 
@@ -184,6 +190,7 @@ test('a non-admin is rejected before invalid role data is validated', async () =
     .send({ role: 'ROOT' });
 
   expect(res.status).toBe(403);
+  expect(res.body.error.code).toBe('FORBIDDEN');
   expect(userService.changeRole).not.toHaveBeenCalled();
 });
 
@@ -194,5 +201,6 @@ test('role updates reject unsupported roles', async () => {
     .send({ role: 'ROOT' });
 
   expect(res.status).toBe(400);
+  expect(res.body.error.code).toBe('VALIDATION_FAILED');
   expect(userService.changeRole).not.toHaveBeenCalled();
 });
