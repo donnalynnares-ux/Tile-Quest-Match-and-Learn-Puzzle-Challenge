@@ -391,3 +391,192 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           description: An administrator cannot change their own role
+  /question-sets:
+    get:
+      tags:
+        - Question Bank
+      summary: List question sets with pagination and sorting
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50 }
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [set_id, title, subject, is_public, created_at]
+        - name: order
+          in: query
+          schema: { type: string, enum: [asc, desc] }
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 100 }
+      responses:
+        "200":
+          description: Paginated question sets
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /question-sets/{id}/questions:
+    get:
+      tags:
+        - Question Bank
+      summary: List questions in a question set
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Paginated questions with choices
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags:
+        - Question Bank
+      summary: Create a question and its choices
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question_text, choices]
+              properties:
+                question_text: { type: string, minLength: 3, maxLength: 1000 }
+                choices:
+                  type: array
+                  minItems: 2
+                  maxItems: 6
+                  items:
+                    type: object
+                    required: [choice_text, is_correct]
+                    properties:
+                      choice_text: { type: string, maxLength: 255 }
+                      is_correct: { type: boolean }
+      responses:
+        "201":
+          description: Question and choices created
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /question-sets/{id}/questions/{questionId}:
+    get:
+      tags:
+        - Question Bank
+      summary: Get one question and its choices
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+        - name: questionId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: One question
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags:
+        - Question Bank
+      summary: Update a question or replace its choices
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+        - name: questionId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Updated question
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags:
+        - Question Bank
+      summary: Delete a question
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+        - name: questionId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "204":
+          description: Deleted
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /question-sets/{id}/cover:
+    post:
+      tags:
+        - Question Bank
+      summary: Upload a PNG or JPEG question-set cover
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [cover]
+              properties:
+                cover:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Cover URL stored
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "413":
+          description: The file exceeds 1 MB

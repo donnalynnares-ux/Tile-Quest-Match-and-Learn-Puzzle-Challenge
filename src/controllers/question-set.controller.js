@@ -1,5 +1,6 @@
 const { matchedData } = require('express-validator');
 const questionSetService = require('../services/question-set.service');
+const { envelope } = require('../utils/paginate');
 
 function toJson(questionSet) {
   return {
@@ -9,12 +10,14 @@ function toJson(questionSet) {
     is_public: questionSet.is_public,
     host_id: questionSet.host_id,
     created_at: questionSet.created_at,
+    cover_url: questionSet.cover_url || null,
   };
 }
 
 async function list(req, res) {
-  const questionSets = await questionSetService.list(req.user);
-  res.status(200).json(questionSets.map(toJson));
+  const query = matchedData(req, { locations: ['query'] });
+  const result = await questionSetService.list(req.user, query);
+  res.status(200).json(envelope(result.rows.map(toJson), result.total, query));
 }
 
 async function get(req, res) {
@@ -42,4 +45,10 @@ async function remove(req, res) {
   res.status(204).end();
 }
 
-module.exports = { list, get, create, update, remove };
+async function uploadCover(req, res) {
+  const { id } = matchedData(req, { locations: ['params'] });
+  const questionSet = await questionSetService.uploadCover(id, req.file, req.user);
+  res.status(200).json(toJson(questionSet));
+}
+
+module.exports = { list, get, create, update, remove, uploadCover };

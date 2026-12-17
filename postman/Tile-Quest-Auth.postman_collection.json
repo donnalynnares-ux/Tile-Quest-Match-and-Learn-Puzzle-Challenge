@@ -216,6 +216,39 @@
         {
           "name": "[200] Admin token can read its own account",
           "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/auth/me" }
+        },
+        {
+          "name": "M2 question bank",
+          "item": [
+            {
+              "name": "[200] List question sets with pagination",
+              "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "******" }], "url": "{{baseUrl}}/question-sets?page=1&limit=10&sort=title&order=asc&q=tile" }
+            },
+            {
+              "name": "[400] Reject an unsupported question-set sort",
+              "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "******" }], "url": "{{baseUrl}}/question-sets?sort=password_hash" }
+            },
+            {
+              "name": "[200] List nested questions",
+              "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "******" }], "url": "{{baseUrl}}/question-sets/1/questions?page=1&limit=10" }
+            },
+            {
+              "name": "[201] Create a nested question",
+              "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "******" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"question_text\":\"Which tile is the correct match?\",\"choices\":[{\"choice_text\":\"Tile A\",\"is_correct\":true},{\"choice_text\":\"Tile B\",\"is_correct\":false}]}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/question-sets/1/questions" }
+            },
+            {
+              "name": "[400] Reject a question without exactly one correct choice",
+              "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "******" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"question_text\":\"Invalid choice set\",\"choices\":[{\"choice_text\":\"A\",\"is_correct\":false},{\"choice_text\":\"B\",\"is_correct\":false}]}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/question-sets/1/questions" }
+            },
+            {
+              "name": "[200] Upload a question-set cover",
+              "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "******" }], "body": { "mode": "formdata", "formdata": [{ "key": "cover", "type": "file", "src": ["fixtures/cover.png"] }] }, "url": "{{baseUrl}}/question-sets/1/cover" }
+            },
+            {
+              "name": "[400] Reject a text cover upload",
+              "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "******" }], "body": { "mode": "formdata", "formdata": [{ "key": "cover", "type": "file", "src": ["fixtures/not-a-picture.txt"] }] }, "url": "{{baseUrl}}/question-sets/1/cover" }
+            }
+          ]
         }
       ]
     }
