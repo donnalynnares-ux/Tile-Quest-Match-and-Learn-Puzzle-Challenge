@@ -1,31 +1,98 @@
-# User guide: [Your Game Title] API
+# User guide: Tile Quest API
 
-How each kind of user works with the API. Local base URL: `http://localhost:3001/api/v1`. Every documented endpoint can be tried in Swagger UI at `/docs/` once the documentation routes are mounted.
+This guide explains the backend steps for each kind of user. The live API is
+`https://tile-quest-donnalynnares.onrender.com/api/v1`. For local development,
+use `http://localhost:3001/api/v1`. Interactive endpoint details are in
+[Swagger UI](https://tile-quest-donnalynnares.onrender.com/api/v1/docs/).
+
+## Before using protected endpoints
+
+1. Register with `POST /auth/register`, providing a school ID, full name, email,
+   and password. Every new account starts as a `PLAYER`.
+2. Log in using `POST /auth/login` with the school ID and password.
+3. Copy the returned token. For protected endpoints, send
+   `Authorization: Bearer <token>`. In Swagger UI, click **Authorize** and
+   paste the token itself.
+4. Tokens expire. If a request returns 401, log in again and use the new token.
+
+Do not share your token or save it in a public place. A token is signed, not
+encrypted.
 
 ## Players
 
-1. Register an account, log in, and keep the bearer token.
-2. Join a game with its six-digit code and a nickname. Rejoining with the same account returns the existing seat.
-3. While the host runs the game, call `GET /sessions/{code}/question` to see the current question and choices. The response deliberately omits which choice is correct.
-4. Submit `question_id` and `choice_id` to `POST /sessions/{code}/answers` before the 20-second limit. The server checks the answer time and correctness; clients cannot submit points or elapsed time. Each player gets one attempt per question.
-5. View scores and ranks at `GET /sessions/{code}/leaderboard?limit=10`. Tied scores share a rank.
+1. Ask the host for the six-digit session code.
+2. Join with `POST /sessions/{code}/players`, a valid login token, and a
+   nickname. Joining again with the same account returns the same seat.
+3. When the host starts the game, read the current question from
+   `GET /sessions/{code}/question`. It shows the choices but never reveals the
+   correct one.
+4. Submit `question_id` and `choice_id` to `POST /sessions/{code}/answers`
+   before the 20-second limit. Do not send a score or elapsed time: the server
+   measures both and calculates the points. Each player gets one attempt per
+   question.
+5. View scores with `GET /sessions/{code}/leaderboard?limit=10`. Players with
+   the same score share a rank.
 
-A player counts as completed for the Library Game Hub only after answering every question in the session's question set correctly. A wrong or late answer earns no points and means that player's run is not completed.
+A correct answer submitted within the time limit earns up to 1,000 points; the
+score drops as the answer takes longer. A wrong or late answer earns zero. The
+Hub marks a player complete only when they answered every question in that
+session's question set correctly.
 
 ## Hosts
 
-1. Prepare a question set with at least one question and choices.
-2. Create a session using that set, let players join, and start it with `PATCH /sessions/{code}` and `{"status":"RUNNING"}`. This sets the current question to position 1 and starts its server-side timer.
-3. After the players have answered the current question, advance using `{"current_position": n}` where `n` is exactly one greater than the current position. Skipping ahead returns 409. Close the session with `{"status":"CLOSED"}` after the final question.
+1. Log in with a `HOST` or `ADMIN` account.
+2. Create a question set with `POST /question-sets`, then add questions and
+   choices through `/question-sets/{id}/questions`. Every question must have
+   exactly one correct choice.
+3. Create a game session with `POST /sessions`, using the set's ID. Share the
+   returned six-digit code with players.
+4. Start the session with `PATCH /sessions/{code}` and
+   `{"status":"RUNNING"}`. This starts the first question and its server-side
+   timer.
+5. Advance with `{"current_position": n}`, where `n` is exactly one higher than
+   the current position. Skipping a question is not allowed. Close the session
+   with `{"status":"CLOSED"}` after the last question.
 
-## Admins
+Hosts can manage their own question sets. An administrator can manage user
+roles; registering a new account cannot create a host account.
 
-Admins manage accounts and roles through the `/users` endpoints. New accounts are always players; an admin can promote a player to HOST.
+## Administrators
 
-## The Library Game Hub
+An administrator can list accounts with `GET /users` and change a user's role
+with `PATCH /users/{id}/role`. The role must be `PLAYER`, `HOST`, or `ADMIN`.
+Administrators cannot change their own role, so another administrator must
+perform that change.
 
-The Hub reads finished games from `GET /results` with the `X-Hub-Key` header. Add `?since=<date-time>` to receive games that ended after that time. The response includes each player's score and the all-correct completion flag, plus ranks and the podium.
+## Library Game Hub
 
-## When something goes wrong
+The Hub reads finished games from `GET /results` using the `X-Hub-Key` header.
+It can add `?since=<date-time>` to request only games that ended after a
+specific time. The response includes players, their scores, whether each
+player completed every question correctly, and the podium.
 
-Errors use `{ "error": { "code": "...", "message": "..." } }`. Common gameplay conflicts include `GAME_NOT_RUNNING`, `NOT_CURRENT_QUESTION`, `NOT_NEXT_QUESTION`, `NO_MORE_QUESTIONS`, and `QUESTION_ALREADY_ANSWERED`. Invalid choices return 400; a user without a seat cannot submit answers.
+## Common errors
+
+Errors use this format:
+
+```json
+{
+  "error": {
+    "code": "ERROR_CODE",
+    "message": "A readable explanation"
+  }
+}
+```
+
+- **400 Bad Request:** a field is invalid, such as a malformed answer.
+- **401 Unauthorized:** the token is missing, invalid, or expired; or the Hub
+  key is missing or incorrect.
+- **403 Forbidden:** the account is signed in but lacks the required role or
+  does not own the question set.
+- **404 Not Found:** the requested question set, question, or session does not
+  exist.
+- **409 Conflict:** the request is valid but does not fit the current game
+  state, such as answering twice, skipping a question, or advancing after the
+  last question.
+
+The full endpoint list and response codes are in the generated
+[API reference](api-reference.md).
