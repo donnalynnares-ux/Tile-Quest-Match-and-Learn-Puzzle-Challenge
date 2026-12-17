@@ -25,7 +25,16 @@ cd [folder-name]
 npm install
 ```
 
-Copy `.env.example` to `.env`, then put your own PostgreSQL password in `DB_PASSWORD`.
+Copy `.env.example` to `.env`, then set your PostgreSQL password and replace
+`JWT_SECRET` with a randomly generated secret (at least 64 characters). Set
+`CORS_ORIGINS` to the exact comma-separated browser origins that may call the API.
+Never use the example secret in production.
+
+Generate a local JWT secret with:
+
+```
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
 
 ```
 npm run db:create     (first time only)
@@ -47,16 +56,45 @@ npm run dev
 | DB_USER | postgres | Database user |
 | DB_PASSWORD | (your own) | Database password. Never commit this. |
 | HUB_API_KEY | dev-hub-key | Key the Library Game Hub sends to read results. The library gives the real one at deployment. |
+| JWT_SECRET | (random, 64+ characters) | Secret used to sign login tokens. Keep it private and rotate it deliberately. |
+| JWT_EXPIRES_IN | 1h | How long a login token remains valid. |
+| CORS_ORIGINS | http://localhost:5173 | Comma-separated exact browser origins allowed by CORS. |
 
-## Endpoints (Hub Contract v1.2)
+## Demo accounts
+
+The local demo accounts share the password `Aklat-Demo-2026`. They are for
+development and automated checks only; do not use these credentials in production.
+
+| School ID | Role | Account |
+|---|---|---|
+| 2099-0001 | PLAYER | Alex Player |
+| 2099-0002 | PLAYER | Sam Player |
+| 2099-0003 | HOST | Ben Castro |
+| 2099-0004 | PLAYER | Jordan Player |
+| 2099-0005 | ADMIN | Demo Administrator |
+
+New registrations always create a `PLAYER`. An administrator can promote accounts
+to `HOST` or change their role through the admin-only `/users` endpoints. The
+password hash is stored in the database; it is never returned by the API.
+
+## Endpoints
 
 Base URL: `http://localhost:3001/api/v1`
 
 | Method | Path | Purpose | Success |
 |---|---|---|---|
+| POST | /auth/register | Register with school ID, name, email and password; role is always PLAYER | 201 |
+| POST | /auth/login | Exchange school ID and password for a signed bearer token | 200 |
+| GET | /auth/me | Read the account associated with a bearer token | 200 (401 without a valid token) |
+| GET | /users | List accounts (ADMIN only) | 200 (401 unauthenticated, 403 non-admin) |
+| PATCH | /users/{id}/role | Change an account role (ADMIN only; cannot change your own role) | 200 (409 for self-change) |
 | GET | /health | Is the API up and can it reach the database? | 200 (503 when the database is down) |
 | GET | /game-info | Slug, name, group, developer, description, player limits, version | 200 |
 | GET | /results | Finished games, every player, and the top 3. Needs the `X-Hub-Key` header. Optional `?since=` | 200 (401 without the key) |
+
+Send login tokens in `Authorization: Bearer <token>`. JWT payloads are signed,
+not encrypted. Passwords are checked with bcrypt; login failures intentionally
+use the same 401 response for an unknown school ID and a wrong password.
 
 ## What "completed" means in my game
 
@@ -75,6 +113,7 @@ The API uses `users`, `question_sets`, `questions`, `game_sessions`, `players`, 
 | npm run db:seed | Loads the seed data |
 | npm run db:check | Counts the rows in every table |
 | npm run db:reset | Empties the database, rebuilds every table and reloads the seed data |
+| npm test | Runs the Jest and Supertest suites |
 | npm run check | Runs the same automatic check that GitHub runs after every push |
 
 `npm run check` rebuilds its configured database from scratch. Point `DB_NAME` at a disposable database before running it if you need to preserve local data.

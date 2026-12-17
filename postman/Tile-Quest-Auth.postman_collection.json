@@ -1,0 +1,223 @@
+{
+  "info": {
+    "_postman_id": "c0f17617-b55d-4c79-a9a7-6a61dd80d4f1",
+    "name": "Tile Quest Authentication and RBAC",
+    "description": "Week 12 authentication, authorization, registration, and admin account cases. Run the login folder first.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const match = pm.info.requestName.match(/^\\[(\\d{3})\\]/);",
+          "pm.test('Returns the expected HTTP status', function () {",
+          "  pm.expect(match, 'request name must start with an expected status').not.to.be.null;",
+          "  pm.response.to.have.status(Number(match[1]));",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "playerToken", "value": "" },
+    { "key": "hostToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "playerId", "value": "" },
+    { "key": "hostId", "value": "" },
+    { "key": "adminId", "value": "" },
+    { "key": "wrongLoginError", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Log in (run this folder first)",
+      "item": [
+        {
+          "name": "[200] Login as PLAYER",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"school_id\":\"2099-0001\",\"password\":\"Aklat-Demo-2026\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Save the PLAYER token', function () {", "  const body = pm.response.json();", "  pm.expect(body.token).to.be.a('string');", "  pm.collectionVariables.set('playerToken', body.token);", "});"] } }]
+        },
+        {
+          "name": "[200] Login as HOST",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"school_id\":\"2099-0003\",\"password\":\"Aklat-Demo-2026\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Save the HOST token', function () {", "  const body = pm.response.json();", "  pm.expect(body.token).to.be.a('string');", "  pm.collectionVariables.set('hostToken', body.token);", "});"] } }]
+        },
+        {
+          "name": "[200] Login as ADMIN",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"school_id\":\"2099-0005\",\"password\":\"Aklat-Demo-2026\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Save the ADMIN token', function () {", "  const body = pm.response.json();", "  pm.expect(body.token).to.be.a('string');", "  pm.collectionVariables.set('adminToken', body.token);", "});"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Registration and login behavior",
+      "item": [
+        {
+          "name": "[201] Register a PLAYER",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"school_id\":\"2099-3001\",\"full_name\":\"Nina Cruz\",\"email\":\"nina3001@aklatarena.test\",\"password\":\"Libro-2026\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/register" }
+        },
+        {
+          "name": "[409] Reject a duplicate school ID",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"school_id\":\"2099-0001\",\"full_name\":\"Another Player\",\"email\":\"another-player@aklatarena.test\",\"password\":\"Libro-2026\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/register" }
+        },
+        {
+          "name": "[409] Reject a duplicate email",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"school_id\":\"2099-3002\",\"full_name\":\"Another Player\",\"email\":\"alex.player@aklatarena.test\",\"password\":\"Libro-2026\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/register" }
+        },
+        {
+          "name": "[400] Reject a malformed school ID",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"school_id\":\"bad-id\",\"full_name\":\"Bad ID\",\"email\":\"badid@aklatarena.test\",\"password\":\"Libro-2026\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/register" }
+        },
+        {
+          "name": "[400] Require full name",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"school_id\":\"2099-3003\",\"email\":\"missing-name@aklatarena.test\",\"password\":\"Libro-2026\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/register" }
+        },
+        {
+          "name": "[400] Reject an invalid email",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"school_id\":\"2099-3004\",\"full_name\":\"Bad Email\",\"email\":\"not-an-email\",\"password\":\"Libro-2026\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/register" }
+        },
+        {
+          "name": "[400] Reject a short password",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"school_id\":\"2099-3005\",\"full_name\":\"Short Password\",\"email\":\"short-password@aklatarena.test\",\"password\":\"abc123\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/register" }
+        },
+        {
+          "name": "[400] Require a number in password",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"school_id\":\"2099-3006\",\"full_name\":\"No Number\",\"email\":\"no-number@aklatarena.test\",\"password\":\"NoNumberHere\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/register" }
+        },
+        {
+          "name": "[400] Require a letter in password",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"school_id\":\"2099-3007\",\"full_name\":\"No Letter\",\"email\":\"no-letter@aklatarena.test\",\"password\":\"12345678\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/register" }
+        },
+        {
+          "name": "[400] Reject a password longer than 72 characters",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"school_id\":\"2099-3008\",\"full_name\":\"Long Password\",\"email\":\"long-password@aklatarena.test\",\"password\":\"1234567890123456789012345678901234567890123456789012345678901234567890123\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/register" }
+        },
+        {
+          "name": "[201] Ignore a role supplied at registration",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"school_id\":\"2099-3009\",\"full_name\":\"Role Override\",\"email\":\"role-override@aklatarena.test\",\"password\":\"Libro-2026\",\"role\":\"ADMIN\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/register" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Registration remains PLAYER', function () {", "  pm.expect(pm.response.json().user.role).to.eql('PLAYER');", "});"] } }]
+        },
+        {
+          "name": "[401] Save the wrong-password error",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"school_id\":\"2099-0001\",\"password\":\"Wrong-Pass-2026\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/login" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Save the generic login error', function () {", "  pm.collectionVariables.set('wrongLoginError', JSON.stringify(pm.response.json().error));", "});"] } }]
+        },
+        {
+          "name": "[401] Unknown school ID has the same login error",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"school_id\":\"2099-9999\",\"password\":\"Wrong-Pass-2026\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/login" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Unknown ID and bad password are indistinguishable', function () {", "  pm.expect(pm.response.json().error).to.deep.eql(JSON.parse(pm.collectionVariables.get('wrongLoginError')));", "});"] } }]
+        },
+        {
+          "name": "[400] Require login fields",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"school_id\":\"2099-0001\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/login" }
+        },
+        {
+          "name": "[400] Require text login fields",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"school_id\":1234,\"password\":1234}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/login" }
+        }
+      ]
+    },
+    {
+      "name": "Tokens and admin role guards",
+      "item": [
+        {
+          "name": "[200] Get the logged-in account",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{playerToken}}" }], "url": "{{baseUrl}}/auth/me" }
+        },
+        {
+          "name": "[401] Require a token for /auth/me",
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" }
+        },
+        {
+          "name": "[401] Reject a changed token",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{playerToken}}x" }], "url": "{{baseUrl}}/auth/me" }
+        },
+        {
+          "name": "[401] Reject the old X-Demo-User header",
+          "request": { "method": "GET", "header": [{ "key": "X-Demo-User", "value": "2099-0001" }], "url": "{{baseUrl}}/auth/me" }
+        },
+        {
+          "name": "[401] Reject a non-Bearer token",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Basic not-a-token" }], "url": "{{baseUrl}}/auth/me" }
+        },
+        {
+          "name": "[200] Admin can list users",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/users" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Capture seeded account IDs', function () {", "  const users = pm.response.json().users;", "  pm.collectionVariables.set('playerId', users.find((user) => user.school_id === '2099-0001').user_id);", "  pm.collectionVariables.set('hostId', users.find((user) => user.school_id === '2099-0003').user_id);", "  pm.collectionVariables.set('adminId', users.find((user) => user.school_id === '2099-0005').user_id);", "});", "pm.test('User list never includes hashes', function () {", "  pm.expect(pm.response.text()).not.to.match(/password_hash|\\$2[aby]\\$/i);", "});"] } }]
+        },
+        {
+          "name": "[401] Require a token to list users",
+          "request": { "method": "GET", "url": "{{baseUrl}}/users" }
+        },
+        {
+          "name": "[403] A PLAYER cannot list users",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{playerToken}}" }], "url": "{{baseUrl}}/users" }
+        },
+        {
+          "name": "[403] A HOST cannot list users",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }], "url": "{{baseUrl}}/users" }
+        },
+        {
+          "name": "[403] A PLAYER cannot promote a user",
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{playerToken}}"}, {"key": "Content-Type", "value": "application/json"}], "body": { "mode": "raw", "raw": "{\"role\":\"HOST\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/users/{{hostId}}/role" }
+        },
+        {
+          "name": "[403] Validate role only after the admin guard",
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{playerToken}}"}, {"key": "Content-Type", "value": "application/json"}], "body": { "mode": "raw", "raw": "{\"role\":\"ROOT\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/users/not-an-id/role" }
+        },
+        {
+          "name": "[409] Admin cannot change their own role",
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}"}, {"key": "Content-Type", "value": "application/json"}], "body": { "mode": "raw", "raw": "{\"role\":\"PLAYER\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/users/{{adminId}}/role" }
+        },
+        {
+          "name": "[404] Reject a missing user ID",
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}"}, {"key": "Content-Type", "value": "application/json"}], "body": { "mode": "raw", "raw": "{\"role\":\"HOST\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/users/999999/role" }
+        },
+        {
+          "name": "[400] Reject a malformed user ID",
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}"}, {"key": "Content-Type", "value": "application/json"}], "body": { "mode": "raw", "raw": "{\"role\":\"HOST\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/users/not-an-id/role" }
+        },
+        {
+          "name": "[400] Reject an unsupported role",
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}"}, {"key": "Content-Type", "value": "application/json"}], "body": { "mode": "raw", "raw": "{\"role\":\"ROOT\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/users/{{playerId}}/role" }
+        },
+        {
+          "name": "[200] Promote a PLAYER to HOST",
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}"}, {"key": "Content-Type", "value": "application/json"}], "body": { "mode": "raw", "raw": "{\"role\":\"HOST\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/users/{{playerId}}/role" }
+        },
+        {
+          "name": "[403] A changed role takes effect for an existing token",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{playerToken}}" }], "url": "{{baseUrl}}/users" }
+        },
+        {
+          "name": "[200] Change the player role back",
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}"}, {"key": "Content-Type", "value": "application/json"}], "body": { "mode": "raw", "raw": "{\"role\":\"PLAYER\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/users/{{playerId}}/role" }
+        },
+        {
+          "name": "[401] Require a token before validating role changes",
+          "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json"}], "body": { "mode": "raw", "raw": "{\"role\":\"ROOT\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/users/not-an-id/role" }
+        },
+        {
+          "name": "[200] Admin token can read its own account",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/auth/me" }
+        }
+      ]
+    }
+  ]
+}
