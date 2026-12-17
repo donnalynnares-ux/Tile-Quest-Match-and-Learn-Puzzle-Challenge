@@ -153,3 +153,14 @@ Render's environment settings; these values are intentionally not stored in the
 Blueprint. Render generates `JWT_SECRET`. Do not use the local demo credentials
 or commit production secrets. Set `DB_SSL=true` only when the database provider
 requires SSL.
+
+## API documentation
+
+The machine-readable OpenAPI 3 document is available at
+`/api/v1/openapi.json`. Swagger UI is available at `/api/v1/docs/` and lets a
+browser try the Hub Contract, account, question-bank, and gameplay endpoints.
+Use **Authorize** after logging in to supply the bearer token for protected
+routes. The Swagger document defines the common error response shape and server
+timed answer rules.
+
+Live API: https://tile-quest-donnalynnares.onrender.com/api/v1
