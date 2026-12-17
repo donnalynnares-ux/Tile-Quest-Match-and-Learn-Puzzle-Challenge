@@ -64,12 +64,7 @@ A player is marked as `completed = true` when the number of answers submitted by
 
 ## Tables
 
-1. `admins` - Stores system hosts and administrative accounts.
-2. `players` - Stores registered players and guest player entries.
-3. `levels` - Stores game difficulty levels and configurations.
-4. `puzzles` - Stores puzzle challenges associated with levels.
-5. `questions` - Stores questions and answers for each puzzle set.
-6. `game_progress` - Stores session state, player responses, and scores.
+The API uses `users`, `question_sets`, `questions`, `game_sessions`, `players`, and `answers` for accounts, hosted games, and Hub results. The original `Admins`, `Players`, `Levels`, `Puzzles`, `Questions`, and `Game_Progresses` tables hold the earlier standalone puzzle demo data.
 
 ## Database scripts
 
@@ -81,6 +76,8 @@ A player is marked as `completed = true` when the number of answers submitted by
 | npm run db:check | Counts the rows in every table |
 | npm run db:reset | Empties the database, rebuilds every table and reloads the seed data |
 | npm run check | Runs the same automatic check that GitHub runs after every push |
+
+`npm run check` rebuilds its configured database from scratch. Point `DB_NAME` at a disposable database before running it if you need to preserve local data.
 ## What "completed" means in my game
 
 A player is marked as `completed = true` when the number of answers submitted by the player (`answers` table) equals the total number of questions configured for that session's set (`questions` table).
