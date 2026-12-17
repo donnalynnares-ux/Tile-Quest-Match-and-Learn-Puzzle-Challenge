@@ -91,6 +91,12 @@ Base URL: `http://localhost:3001/api/v1`
 | GET | /health | Is the API up and can it reach the database? | 200 (503 when the database is down) |
 | GET | /game-info | Slug, name, group, developer, description, player limits, version | 200 |
 | GET | /results | Finished games, every player, and the top 3. Needs the `X-Hub-Key` header. Optional `?since=` | 200 (401 without the key) |
+| POST | /sessions | Create a game using a question set | 201 |
+| PATCH | /sessions/{code} | Start/close a game or advance exactly one question (HOST/ADMIN) | 200 (409 for invalid progression) |
+| POST | /sessions/{code}/players | Join a game with a nickname | 201 (200 when rejoining) |
+| GET | /sessions/{code}/question | Read the current question and choices without correctness data | 200 |
+| POST | /sessions/{code}/answers | Submit only `question_id` and `choice_id`; score is server-calculated | 201 (409 for a duplicate or out-of-order answer) |
+| GET | /sessions/{code}/leaderboard?limit=10 | Read the ranked players; ties share a rank | 200 |
 
 Send login tokens in `Authorization: Bearer <token>`. JWT payloads are signed,
 not encrypted. Passwords are checked with bcrypt; login failures intentionally
@@ -98,11 +104,15 @@ use the same 401 response for an unknown school ID and a wrong password.
 
 ## What "completed" means in my game
 
-A player is marked as `completed = true` when the number of answers submitted by the player (`answers` table) equals the total number of questions configured for that session's set (`questions` table).
+A game uses the question set chosen when its host creates the session. Questions are served in ascending `question_id` order. Starting a session sets its current position to 1; the host can advance by exactly one position after each question.
+
+The server stores when each question starts and calculates answer time itself. The answer request contains only `question_id` and `choice_id`; client-supplied correctness, time, or points are rejected. A correct answer submitted within the 20-second limit earns `round(1000 × (1 − elapsed_seconds / (2 × 20)))` points. A wrong or late answer earns 0. Each player may answer each question once, enforced by a database unique constraint; duplicate answers return 409 and cannot award points twice. Tied leaderboard scores share a rank (for example, 1, 2, 2, 4).
+
+A player is marked `completed = true` in `/results` only when every question in that session's selected set has a correct answer from that player. Wrong or late answers do not count toward completion.
 
 ## Tables
 
-The API uses `users`, `question_sets`, `questions`, `game_sessions`, `players`, and `answers` for accounts, hosted games, and Hub results. The original `Admins`, `Players`, `Levels`, `Puzzles`, `Questions`, and `Game_Progresses` tables hold the earlier standalone puzzle demo data.
+The API uses `users`, `question_sets`, `questions`, `choices`, `game_sessions`, `players`, and `answers` for accounts, hosted games, and Hub results. The original `Admins`, `Players`, `Levels`, `Puzzles`, `Questions`, and `Game_Progresses` tables hold the earlier standalone puzzle demo data.
 
 ## Database scripts
 
@@ -117,6 +127,3 @@ The API uses `users`, `question_sets`, `questions`, `game_sessions`, `players`, 
 | npm run check | Runs the same automatic check that GitHub runs after every push |
 
 `npm run check` rebuilds its configured database from scratch. Point `DB_NAME` at a disposable database before running it if you need to preserve local data.
-## What "completed" means in my game
-
-A player is marked as `completed = true` when the number of answers submitted by the player (`answers` table) equals the total number of questions configured for that session's set (`questions` table).

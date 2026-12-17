@@ -2,9 +2,19 @@ const path = require('path');
 const { app, request, bearer } = require('../setup/helpers');
 
 let hostHeader;
+const createdQuestionIds = [];
 
 beforeAll(async () => {
   hostHeader = await bearer('2099-0003');
+});
+
+afterAll(async () => {
+  for (const questionId of createdQuestionIds) {
+    const response = await request(app)
+      .delete(`/api/v1/question-sets/1/questions/${questionId}`)
+      .set('Authorization', hostHeader);
+    expect(response.status).toBe(204);
+  }
 });
 
 test('question-set list returns pagination metadata and supports search', async () => {
@@ -53,6 +63,7 @@ test('nested question create saves choices atomically', async () => {
   expect(res.body.answer).toBe('Tile A');
   expect(res.body.choices).toHaveLength(2);
   expect(res.body.choices.filter((choice) => choice.is_correct)).toHaveLength(1);
+  createdQuestionIds.push(res.body.id);
 });
 
 test('nested question create rejects choices without exactly one correct answer', async () => {
@@ -82,6 +93,7 @@ test('nested question update replaces choices and answer', async () => {
         { choice_text: 'Wrong', is_correct: false },
       ],
     });
+  createdQuestionIds.push(created.body.id);
 
   const res = await request(app)
     .patch(`/api/v1/question-sets/1/questions/${created.body.id}`)

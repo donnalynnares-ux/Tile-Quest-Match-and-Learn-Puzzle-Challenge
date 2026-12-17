@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "c0f17617-b55d-4c79-a9a7-6a61dd80d4f1",
-    "name": "Tile Quest Authentication and RBAC",
-    "description": "Week 12 authentication, authorization, registration, and admin account cases. Run the login folder first.",
+    "name": "Tile Quest API: Accounts, Question Bank, and Gameplay",
+    "description": "Authentication and question-bank cases plus a complete M3 two-player gameplay run. Run the login folder first; set hubKey to match the API environment.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -27,7 +27,8 @@
     { "key": "playerId", "value": "" },
     { "key": "hostId", "value": "" },
     { "key": "adminId", "value": "" },
-    { "key": "wrongLoginError", "value": "" }
+    { "key": "wrongLoginError", "value": "" },
+    { "key": "hubKey", "value": "dev-hub-key" }
   ],
   "item": [
     {
@@ -222,31 +223,359 @@
           "item": [
             {
               "name": "[200] List question sets with pagination",
-              "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "******" }], "url": "{{baseUrl}}/question-sets?page=1&limit=10&sort=title&order=asc&q=tile" }
+              "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }], "url": "{{baseUrl}}/question-sets?page=1&limit=10&sort=title&order=asc&q=tile" }
             },
             {
               "name": "[400] Reject an unsupported question-set sort",
-              "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "******" }], "url": "{{baseUrl}}/question-sets?sort=password_hash" }
+              "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }], "url": "{{baseUrl}}/question-sets?sort=password_hash" }
             },
             {
               "name": "[200] List nested questions",
-              "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "******" }], "url": "{{baseUrl}}/question-sets/1/questions?page=1&limit=10" }
+              "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }], "url": "{{baseUrl}}/question-sets/1/questions?page=1&limit=10" }
             },
             {
               "name": "[201] Create a nested question",
-              "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "******" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"question_text\":\"Which tile is the correct match?\",\"choices\":[{\"choice_text\":\"Tile A\",\"is_correct\":true},{\"choice_text\":\"Tile B\",\"is_correct\":false}]}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/question-sets/1/questions" }
+              "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"question_text\":\"Which tile is the correct match?\",\"choices\":[{\"choice_text\":\"Tile A\",\"is_correct\":true},{\"choice_text\":\"Tile B\",\"is_correct\":false}]}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/question-sets/1/questions" }
             },
             {
               "name": "[400] Reject a question without exactly one correct choice",
-              "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "******" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"question_text\":\"Invalid choice set\",\"choices\":[{\"choice_text\":\"A\",\"is_correct\":false},{\"choice_text\":\"B\",\"is_correct\":false}]}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/question-sets/1/questions" }
+              "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"question_text\":\"Invalid choice set\",\"choices\":[{\"choice_text\":\"A\",\"is_correct\":false},{\"choice_text\":\"B\",\"is_correct\":false}]}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/question-sets/1/questions" }
             },
             {
               "name": "[200] Upload a question-set cover",
-              "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "******" }], "body": { "mode": "formdata", "formdata": [{ "key": "cover", "type": "file", "src": ["fixtures/cover.png"] }] }, "url": "{{baseUrl}}/question-sets/1/cover" }
+              "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }], "body": { "mode": "formdata", "formdata": [{ "key": "cover", "type": "file", "src": ["postman/fixtures/cover.png"] }] }, "url": "{{baseUrl}}/question-sets/1/cover" }
             },
             {
               "name": "[400] Reject a text cover upload",
-              "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "******" }], "body": { "mode": "formdata", "formdata": [{ "key": "cover", "type": "file", "src": ["fixtures/not-a-picture.txt"] }] }, "url": "{{baseUrl}}/question-sets/1/cover" }
+              "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{hostToken}}" }], "body": { "mode": "formdata", "formdata": [{ "key": "cover", "type": "file", "src": ["postman/fixtures/not-a-picture.txt"] }] }, "url": "{{baseUrl}}/question-sets/1/cover" }
+            }
+          ]
+        },
+        {
+          "name": "M3 gameplay (run the login folder first)",
+          "item": [
+            {
+              "name": "[200] Login as second PLAYER",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\"school_id\":\"2099-0002\",\"password\":\"Aklat-Demo-2026\"}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/auth/login"
+              },
+              "event": [{
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "pm.test('Save the second PLAYER token', function () {",
+                    "  const body = pm.response.json();",
+                    "  pm.expect(pm.response.code).to.equal(200);",
+                    "  pm.collectionVariables.set('m3PlayerTwoToken', body.token);",
+                    "});"
+                  ]
+                }
+              }]
+            },
+            {
+              "name": "[201] Create a dedicated two-question deck",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{hostToken}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": { "mode": "raw", "raw": "{\"title\":\"Postman M3 gameplay {{$timestamp}}\",\"subject\":\"Gameplay test\",\"is_public\":true}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/question-sets"
+              },
+              "event": [{
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "pm.test('Save the M3 deck ID', function () {",
+                    "  const body = pm.response.json();",
+                    "  pm.expect(pm.response.code).to.equal(201);",
+                    "  pm.collectionVariables.set('m3SetId', body.id);",
+                    "});"
+                  ]
+                }
+              }]
+            },
+            {
+              "name": "[201] Add the first question and choices",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{hostToken}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": { "mode": "raw", "raw": "{\"question_text\":\"Which pieces form a matching pair?\",\"choices\":[{\"choice_text\":\"The matching tiles\",\"is_correct\":true},{\"choice_text\":\"Unrelated tiles\",\"is_correct\":false}]}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/question-sets/{{m3SetId}}/questions"
+              },
+              "event": [{
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "pm.test('Save first question and choice IDs', function () {",
+                    "  const body = pm.response.json();",
+                    "  pm.expect(pm.response.code).to.equal(201);",
+                    "  pm.collectionVariables.set('m3Q1', body.id);",
+                    "  pm.collectionVariables.set('m3Q1Correct', body.choices.find(choice => choice.is_correct).id);",
+                    "  pm.collectionVariables.set('m3Q1Wrong', body.choices.find(choice => !choice.is_correct).id);",
+                    "});"
+                  ]
+                }
+              }]
+            },
+            {
+              "name": "[201] Add the second question and choices",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{hostToken}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": { "mode": "raw", "raw": "{\"question_text\":\"Which action completes a valid turn?\",\"choices\":[{\"choice_text\":\"Choose a matching tile\",\"is_correct\":true},{\"choice_text\":\"Skip the current question\",\"is_correct\":false}]}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/question-sets/{{m3SetId}}/questions"
+              },
+              "event": [{
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "pm.test('Save second question and choice IDs', function () {",
+                    "  const body = pm.response.json();",
+                    "  pm.expect(pm.response.code).to.equal(201);",
+                    "  pm.collectionVariables.set('m3Q2', body.id);",
+                    "  pm.collectionVariables.set('m3Q2Correct', body.choices.find(choice => choice.is_correct).id);",
+                    "});"
+                  ]
+                }
+              }]
+            },
+            {
+              "name": "[201] Create a session using that deck",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{hostToken}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": { "mode": "raw", "raw": "{\"set_id\":{{m3SetId}}}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/sessions"
+              },
+              "event": [{
+                "listen": "prerequest",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": ["pm.collectionVariables.set('m3Since', new Date(Date.now() - 1000).toISOString());"]
+                }
+              }, {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "pm.test('Save the session code', function () {",
+                    "  const body = pm.response.json();",
+                    "  pm.expect(pm.response.code).to.equal(201);",
+                    "  pm.collectionVariables.set('m3Code', body.code);",
+                    "});"
+                  ]
+                }
+              }]
+            },
+            {
+              "name": "[201] First PLAYER joins",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{playerToken}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": { "mode": "raw", "raw": "{\"nickname\":\"Alex\"}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/sessions/{{m3Code}}/players"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('First player joined', function () { pm.response.to.have.status(201); });"] } }]
+            },
+            {
+              "name": "[201] Second PLAYER joins",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{m3PlayerTwoToken}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": { "mode": "raw", "raw": "{\"nickname\":\"Sam\"}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/sessions/{{m3Code}}/players"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Second player joined', function () { pm.response.to.have.status(201); });"] } }]
+            },
+            {
+              "name": "[200] Host starts the game",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{hostToken}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": { "mode": "raw", "raw": "{\"status\":\"RUNNING\"}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/sessions/{{m3Code}}"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Game starts at question 1', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().current_position).to.eql(1); });"] } }]
+            },
+            {
+              "name": "[409] Reject skipping a question",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{hostToken}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": { "mode": "raw", "raw": "{\"current_position\":3}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/sessions/{{m3Code}}"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Question skipping conflicts', function () { pm.response.to.have.status(409); pm.expect(pm.response.json().error.code).to.eql('NOT_NEXT_QUESTION'); });"] } }]
+            },
+            {
+              "name": "[200] Read question 1 without its answer",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{playerToken}}" }],
+                "url": "{{baseUrl}}/sessions/{{m3Code}}/question"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Question 1 hides correctness', function () { const body = pm.response.json(); pm.response.to.have.status(200); pm.expect(body.question_id).to.eql(Number(pm.collectionVariables.get('m3Q1'))); pm.expect(body).not.to.have.property('answer'); body.choices.forEach(choice => pm.expect(choice).not.to.have.property('is_correct')); });"] } }]
+            },
+            {
+              "name": "[201] First PLAYER answers question 1 correctly",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{playerToken}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": { "mode": "raw", "raw": "{\"question_id\":{{m3Q1}},\"choice_id\":{{m3Q1Correct}}}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/sessions/{{m3Code}}/answers"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('First correct answer is scored by the server', function () { const body = pm.response.json(); pm.response.to.have.status(201); pm.expect(body.is_correct).to.eql(true); pm.expect(body.points_awarded).to.be.a('number'); });"] } }]
+            },
+            {
+              "name": "[409] Reject a second answer for question 1",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{playerToken}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": { "mode": "raw", "raw": "{\"question_id\":{{m3Q1}},\"choice_id\":{{m3Q1Correct}}}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/sessions/{{m3Code}}/answers"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Duplicate answer conflicts', function () { pm.response.to.have.status(409); pm.expect(pm.response.json().error.code).to.eql('QUESTION_ALREADY_ANSWERED'); });"] } }]
+            },
+            {
+              "name": "[201] Second PLAYER answers question 1 incorrectly",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{m3PlayerTwoToken}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": { "mode": "raw", "raw": "{\"question_id\":{{m3Q1}},\"choice_id\":{{m3Q1Wrong}}}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/sessions/{{m3Code}}/answers"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Wrong answer earns no points', function () { const body = pm.response.json(); pm.response.to.have.status(201); pm.expect(body.is_correct).to.eql(false); pm.expect(body.points_awarded).to.eql(0); });"] } }]
+            },
+            {
+              "name": "[200] Host advances to question 2",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{hostToken}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": { "mode": "raw", "raw": "{\"current_position\":2}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/sessions/{{m3Code}}"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Host advances one question', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().current_position).to.eql(2); });"] } }]
+            },
+            {
+              "name": "[200] Read question 2",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{m3PlayerTwoToken}}" }],
+                "url": "{{baseUrl}}/sessions/{{m3Code}}/question"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Question 2 is current', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().question_id).to.eql(Number(pm.collectionVariables.get('m3Q2'))); });"] } }]
+            },
+            {
+              "name": "[201] First PLAYER answers question 2",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{playerToken}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": { "mode": "raw", "raw": "{\"question_id\":{{m3Q2}},\"choice_id\":{{m3Q2Correct}}}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/sessions/{{m3Code}}/answers"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('First PLAYER completes the deck', function () { pm.response.to.have.status(201); pm.expect(pm.response.json().is_correct).to.eql(true); });"] } }]
+            },
+            {
+              "name": "[201] Second PLAYER answers question 2",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{m3PlayerTwoToken}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": { "mode": "raw", "raw": "{\"question_id\":{{m3Q2}},\"choice_id\":{{m3Q2Correct}}}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/sessions/{{m3Code}}/answers"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Second PLAYER answered question 2', function () { pm.response.to.have.status(201); });"] } }]
+            },
+            {
+              "name": "[200] Host closes the game",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{hostToken}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": { "mode": "raw", "raw": "{\"status\":\"CLOSED\"}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/sessions/{{m3Code}}"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Game closes after the deck', function () { pm.response.to.have.status(200); });"] } }]
+            },
+            {
+              "name": "[200] Read the leaderboard",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/sessions/{{m3Code}}/leaderboard?limit=10"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Leaderboard ranks both players', function () { const body = pm.response.json(); pm.response.to.have.status(200); pm.expect(body).to.have.length(2); pm.expect(body[0].rank).to.eql(1); });"] } }]
+            },
+            {
+              "name": "[200] Hub reports the completed and incomplete runs",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "X-Hub-Key", "value": "{{hubKey}}" }],
+                "url": "{{baseUrl}}/results?since={{m3Since}}"
+              },
+              "event": [{
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "pm.test('Hub results use all-correct completion', function () {",
+                    "  const game = pm.response.json().results.find(item => item.session_code === pm.collectionVariables.get('m3Code'));",
+                    "  pm.response.to.have.status(200);",
+                    "  pm.expect(game).to.exist;",
+                    "  pm.expect(game.players.find(player => player.nickname === 'Alex').completed).to.eql(true);",
+                    "  pm.expect(game.players.find(player => player.nickname === 'Sam').completed).to.eql(false);",
+                    "});"
+                  ]
+                }
+              }]
             }
           ]
         }
