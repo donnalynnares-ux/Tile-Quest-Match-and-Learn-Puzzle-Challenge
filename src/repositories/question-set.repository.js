@@ -1,11 +1,16 @@
 const { QuestionSet } = require('../models');
 
-function findAll() {
-  return QuestionSet.findAll({ order: [['set_id', 'ASC']] });
+function findAndCountAll({ where = {}, limit, offset, sort = 'set_id', order = 'asc' }) {
+  return QuestionSet.findAndCountAll({
+    where,
+    limit,
+    offset,
+    order: [[sort, order.toUpperCase()]],
+  });
 }
 
-function findAllByHost(hostId) {
-  return QuestionSet.findAll({ where: { host_id: hostId }, order: [['set_id', 'ASC']] });
+function findAllAndCountByHost(hostId, options) {
+  return findAndCountAll({ ...options, where: { host_id: hostId, ...(options.where || {}) } });
 }
 
 function findById(id) {
@@ -24,4 +29,11 @@ function remove(questionSet) {
   return questionSet.destroy();
 }
 
-module.exports = { findAll, findAllByHost, findById, create, update, remove };
+module.exports = {
+  findAndCountAll,
+  findAllAndCountByHost,
+  findById,
+  create,
+  update,
+  remove,
+};
