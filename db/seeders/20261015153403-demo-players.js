@@ -2,15 +2,18 @@
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
-  async up (queryInterface, Sequelize) {
-    await queryInterface.addConstraint('game_progresses', {
-  fields: ['session_id', 'player_id'], // or game_id, user_id depending on your table columns
-  type: 'unique',
-  name: 'unique_seat_per_user_per_game'
-});
+  async up(queryInterface) {
+    const now = new Date();
+    await queryInterface.bulkInsert('Players', [
+      { player_name: 'Alex_Pro', total_score: 150, createdAt: now, updatedAt: now },
+      { player_name: 'Sam_Winner', total_score: 150, createdAt: now, updatedAt: now },
+      { player_name: 'Jordan_P', total_score: 120, createdAt: now, updatedAt: now },
+    ], {});
   },
 
-  async down (queryInterface, Sequelize) {
-    await queryInterface.bulkDelete('Players', null, {});
+  async down(queryInterface) {
+    await queryInterface.bulkDelete('Players', {
+      player_name: ['Alex_Pro', 'Sam_Winner', 'Jordan_P'],
+    }, {});
   }
 };
