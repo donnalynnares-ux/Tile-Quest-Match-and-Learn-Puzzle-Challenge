@@ -1,5 +1,7 @@
 # [Tile Quest Match and Learn Puzzle Challenge*] API
 
+[![Check](https://github.com/donnalynnares-ux/Tile-Quest-Match-and-Learn-Puzzle-Challenge/actions/workflows/check.yml/badge.svg)](https://github.com/donnalynnares-ux/Tile-Quest-Match-and-Learn-Puzzle-Challenge/actions/workflows/check.yml)
+
 Backend API for **Tile Quest Match and Learn Puzzle Challenge**, a tournament game for the SorSU Bulan Campus library.
 CS 313 Software Engineering 1, A.Y. 2026-2027.
 
@@ -140,7 +142,7 @@ rebuilds `<DB_NAME>_test` from migrations and seed data before a run; it never
 uses the local database named by `DB_NAME` directly. Keep `DB_*` pointed at a
 local PostgreSQL instance and do not set `DATABASE_URL` in test mode.
 
-## Render deployment preparation
+## Deploying to Render
 
 The Render Blueprint is in `render.yaml`. It creates a web service named
 `tile-quest-donnalynnares` and a PostgreSQL database named
@@ -156,11 +158,11 @@ requires SSL.
 
 ## API documentation
 
-The machine-readable OpenAPI 3 document is available at
-`/api/v1/openapi.json`. Swagger UI is available at `/api/v1/docs/` and lets a
-browser try the Hub Contract, account, question-bank, and gameplay endpoints.
-Use **Authorize** after logging in to supply the bearer token for protected
-routes. The Swagger document defines the common error response shape and server
-timed answer rules.
+The [OpenAPI 3 document](https://tile-quest-donnalynnares.onrender.com/api/v1/openapi.json)
+describes the Hub Contract, account, question-bank, and gameplay endpoints.
+[Swagger UI](https://tile-quest-donnalynnares.onrender.com/api/v1/docs/) lets you
+try them in a browser. Use **Authorize** after logging in to supply the bearer
+token for protected routes. The Swagger document defines the common error
+response shape and server-timed answer rules.
 
 Live API: https://tile-quest-donnalynnares.onrender.com/api/v1
