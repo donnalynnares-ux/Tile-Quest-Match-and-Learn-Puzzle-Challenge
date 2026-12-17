@@ -1,6 +1,6 @@
 {
   "name": " Tile Quest Match and Learn Puzzle Challenge",
-  "version": "1.0.0",
+  "version": "1.3.0",
   "description": "Tile Quest: Match and Learn- Puzzle Challenge is an educational game where players match the required tiles, complete puzzles, and answer quizzes to pass and each level. Players earn points and advance to higher levels while improving their memory, focus, and knowledge.",
   "main": "src/server.js",
   "scripts": {
@@ -15,6 +15,8 @@
     "db:seed:undo": "sequelize-cli db:seed:undo:all",
     "db:reset": "node scripts/db-wipe.js && sequelize-cli db:migrate && sequelize-cli db:seed:all",
     "db:check": "node scripts/db-check.js",
+    "docs:dictionary": "node scripts/make-data-dictionary.js",
+    "docs:api": "node scripts/make-api-reference.js",
     "test": "jest --runInBand",
     "test:coverage": "jest --runInBand --coverage",
     "check": "node scripts/ci-check.js"

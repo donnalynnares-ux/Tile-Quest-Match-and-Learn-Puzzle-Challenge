@@ -7,9 +7,14 @@ const pkg = require('../package.json');
 
 const spec = YAML.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'docs', 'openapi.yaml'), 'utf8'));
 const verbs = ['get', 'post', 'put', 'patch', 'delete'];
-const lines = [`# API reference: ${spec.info.title} ${pkg.version}`, '',
-  `Generated from \`src/docs/openapi.yaml\` by \`npm run docs:api\`. Base URL: \`/api/v1\`. Try every endpoint in Swagger UI at \`/api/v1/docs/\`.`, '',
-  'Every error answers `{ "error": { "code": "...", "message": "..." } }`. "Login" means the header `Authorization: Bearer <token>`.', ''];
+const lines = [
+  `# API reference: ${spec.info.title} ${pkg.version}`,
+  '',
+  `Generated from \`src/docs/openapi.yaml\` by \`npm run docs:api\`. Base URL: \`/api/v1\`. Try every endpoint in Swagger UI at \`/api/v1/docs/\`.`,
+  '',
+  'Every error answers `{ "error": { "code": "...", "message": "..." } }`. For protected endpoints, include the token from login in the Authorization header.',
+  '',
+];
 const byTag = {};
 for (const [url, item] of Object.entries(spec.paths)) {
   for (const verb of verbs.filter((v) => item[v])) {
