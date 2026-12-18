@@ -71,3 +71,12 @@ One entry per milestone, written the week you did it. Newest at the bottom.
 - What I would explain to a classmate: A good portfolio is a guide to the system that actually exists. Generated tables and endpoint lists keep facts aligned with the code; plain-language decisions explain why the system works the way it does.
 
 ## M7 · The Test Report
+- Dates worked: 2026-12-18
+- Goal: Complete a clear test report that shows what was tested, what passed, what was not tested, and what evidence still needs to be added.
+- What I built: Completed the test report with the automated test and coverage results, API and security checks, the GitHub Actions result, and the live Postman smoke test. I recorded that the 27-request live smoke-test collection completed successfully, including creating and playing a game and retrieving its results. I also kept the 35 manual test cases separate because they were not individually run.
+- Evidence: [Test report](../test-report.md), including the live smoke-test results in section 10.2. The runnable collection is [live-game-10.2_Smoketest.json](../live-game-10.2_Smoketest.json). The report records 15 Jest/Supertest suites and 71 tests, along with coverage results. The live smoke-test success is based on my Postman run; screenshots still need to be added manually.
+- Problem I hit: It was easy to mix up the earlier account/gameplay collection run with the newer live smoke test, or to make a successful smoke test sound like all 35 manual cases had passed.
+- How I solved it: I listed the results separately and explained which run each result belongs to. I reported the live run as successful, kept the earlier 65-request and 93-assertion result as a separate project record, and stated plainly that the manual cases were not individually executed.
+- Decision and trade-off: I used the results I had evidence for and did not invent missing tool versions, timings, or screenshots. The live smoke test created persistent test accounts and game data in production, so I noted that limitation and warned against rerunning it just to capture a screenshot.
+- Changes to my design set: No API design changes were needed. The report documents the tested behavior and known deployment limits, including the free Render plan's sleep and data-persistence risks.
+- What I would explain to a classmate: A useful test report must separate what actually ran from what was only planned or listed. Record the evidence and limitations honestly so another person can understand what passed and what still needs checking.
